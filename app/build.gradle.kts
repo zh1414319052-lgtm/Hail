@@ -1,3 +1,5 @@
+import java.io.File
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -21,14 +23,14 @@ android {
         applicationId = "com.aistra.hail"
         minSdk = 23
         targetSdk = 36
-        versionCode = 35
-        versionName = "1.11.0"
+        versionCode = 36
+        versionName = "1.11.0-haoke.1"
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            versionNameSuffix = "-g$commitHash"
+            versionNameSuffix = "-qa"
         }
         release {
             isMinifyEnabled = true
@@ -49,7 +51,18 @@ android {
         }
     }
     androidResources {
-        generateLocaleConfig = true
+        generateLocaleConfig = false
+        localeFilters += listOf(
+            "en",
+            "zh",
+            "zh-rCN",
+            "zh-rTW",
+            "zh-rHK",
+            "zh-rMO",
+            "zh-rSG",
+            "b+zh+Hans",
+            "b+zh+Hant"
+        )
         // Do not compress the dex files, so the apk can be imported as a privileged app
         noCompress += "dex"
     }
@@ -61,6 +74,36 @@ android {
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
+    }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    doFirst {
+        if (System.getProperty("os.name").lowercase().contains("win") &&
+            projectDir.absolutePath.any { it.code > 127 }
+        ) {
+            val stageRoot = File(System.getProperty("java.io.tmpdir"), "hail-unit-test-cp")
+            stageRoot.deleteRecursively()
+            stageRoot.mkdirs()
+            var idx = 0
+            val mapped = classpath.files.map { file ->
+                if (file.exists() && file.absolutePath.any { it.code > 127 }) {
+                    val dest = File(stageRoot, "entry_${idx++}_${file.name}")
+                    if (file.isDirectory) {
+                        file.copyRecursively(dest, overwrite = true)
+                    } else {
+                        file.copyTo(dest, overwrite = true)
+                    }
+                    dest
+                } else {
+                    file
+                }
+            }
+            classpath = files(mapped)
+        }
     }
 }
 androidComponents {
@@ -109,4 +152,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hiddenapibypass)
     compileOnly(libs.libxposed.api)
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

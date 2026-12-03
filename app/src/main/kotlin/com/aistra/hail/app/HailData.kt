@@ -1,5 +1,6 @@
 package com.aistra.hail.app
 
+import android.content.Context
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import com.aistra.hail.BuildConfig
@@ -10,6 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object HailData {
+    const val URL_HAOKE = "https://haoke.org"
     const val URL_WHY_FREE_SOFTWARE = "https://www.gnu.org/philosophy/free-software-even-more-important.html"
     const val URL_GITHUB = "https://github.com/aistra0528/Hail"
     const val URL_README = "$URL_GITHUB#readme"
@@ -216,9 +218,19 @@ object HailData {
                     add(with(json.getJSONObject(i)) { getString(KEY_TAG) to getInt(KEY_ID) })
                 }
             }.onFailure {
-                add(app.getString(R.string.label_default) to 0)
+                add(app.localizedContext().getString(R.string.label_default) to 0)
+            }
+            if (isEmpty()) {
+                add(app.localizedContext().getString(R.string.label_default) to 0)
             }
         }
+    }
+
+    fun getDisplayTagName(tag: Pair<String, Int>, context: Context): String {
+        if (tag.second == 0 && (tag.first == "Default" || tag.first == "默认")) {
+            return context.getString(R.string.label_default)
+        }
+        return tag.first
     }
 
     fun saveTags() {
@@ -229,6 +241,43 @@ object HailData {
             }
             toString()
         })
+    }
+
+    fun exportBackupJson(): String = ConfigBackupManager.exportToJson(
+        tags = tags.toList(),
+        apps = checkedList.toList(),
+        allPreferences = sp.all
+    )
+
+    fun applyBackupSnapshot(snapshot: BackupSnapshot) {
+        tags.clear()
+        snapshot.tags.forEach { tags.add(it.name to it.id) }
+        saveTags()
+
+        checkedList.clear()
+        snapshot.apps.forEach { entry ->
+            checkedList.add(
+                AppInfo(
+                    packageName = entry.packageName,
+                    pinned = entry.pinned,
+                    whitelisted = entry.whitelisted,
+                    tagIdList = entry.tagIdList.toMutableList()
+                )
+            )
+        }
+        saveApps()
+
+        sp.edit {
+            snapshot.preferences.forEach { (key, value) ->
+                when (value) {
+                    is String -> putString(key, value)
+                    is Boolean -> putBoolean(key, value)
+                    is Float -> putFloat(key, value)
+                }
+            }
+        }
+        app.setAppTheme(appTheme)
+        app.setAutoFreezeService()
     }
 
     fun changeAppsSort(sort: String) = sp.edit { putString(SORT_BY, sort) }

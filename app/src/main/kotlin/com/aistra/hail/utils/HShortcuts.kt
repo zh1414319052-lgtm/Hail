@@ -38,13 +38,14 @@ object HShortcuts {
     }
 
     private fun addPinShortcut(icon: IconCompat, id: String, label: CharSequence, intent: Intent) {
+        val ctx = app.localizedContext()
         if (ShortcutManagerCompat.isRequestPinShortcutSupported(app)) {
             val shortcut =
                 ShortcutInfoCompat.Builder(app, id).setIcon(icon).setShortLabel(label)
                     .setIntent(intent).build()
             ShortcutManagerCompat.requestPinShortcut(app, shortcut, null)
         } else HUI.showToast(
-            R.string.operation_failed, app.getString(R.string.action_add_pin_shortcut)
+            R.string.operation_failed, ctx.getString(R.string.action_add_pin_shortcut), true
         )
     }
 
@@ -66,6 +67,7 @@ object HShortcuts {
 
     fun addDynamicShortcutAction(action: String) {
         if (action == HailData.ACTION_NONE) return
+        val ctx = app.localizedContext()
         val id = when (action) {
             HailData.ACTION_FREEZE_ALL -> HailApi.ACTION_FREEZE_ALL
             HailData.ACTION_FREEZE_NON_WHITELISTED -> HailApi.ACTION_FREEZE_NON_WHITELISTED
@@ -88,10 +90,10 @@ object HShortcuts {
         val shortcut = ShortcutInfoCompat.Builder(app, id).setIcon(
             getDrawableIcon(
                 AppCompatResources.getDrawable(
-                    app, icon
+                    ctx, icon
                 )!!
             )
-        ).setShortLabel(app.getString(label)).setIntent(Intent(id)).build()
+        ).setShortLabel(ctx.getString(label)).setIntent(Intent(id)).build()
         ShortcutManagerCompat.pushDynamicShortcut(app, shortcut)
     }
 
@@ -102,12 +104,15 @@ object HShortcuts {
     private fun getDrawableIcon(drawable: Drawable): IconCompat =
         IconCompat.createWithBitmap(getBitmapFromDrawable(drawable))
 
-    private fun getBitmapFromDrawable(drawable: Drawable): Bitmap = Bitmap.createBitmap(
-        drawable.intrinsicWidth, drawable.intrinsicHeight, Bitmap.Config.ARGB_8888
-    ).also {
-        with(Canvas(it)) {
-            drawable.setBounds(0, 0, width, height)
-            drawable.draw(this)
+    private fun getBitmapFromDrawable(drawable: Drawable): Bitmap {
+        val fallbackSize = app.resources.getDimensionPixelSize(R.dimen.app_icon_size).coerceAtLeast(1)
+        val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: fallbackSize
+        val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: fallbackSize
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+            with(Canvas(it)) {
+                drawable.setBounds(0, 0, width, height)
+                drawable.draw(this)
+            }
         }
     }
 }

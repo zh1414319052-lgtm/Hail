@@ -14,6 +14,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.aistra.hail.HailApp.Companion.app
 import com.aistra.hail.R
 import com.aistra.hail.app.AppManager
@@ -40,6 +41,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
     private var _binding: FragmentAppsBinding? = null
     private val binding get() = _binding!!
     private lateinit var appsAdapter: AppsAdapter
+    private var currentSearchView: SearchView? = null
 
     // Prevent the same data from being filtered twice in `onCreateView`
     private var lastAppsHash: Int = 0
@@ -47,7 +49,6 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
     private val isAppsChanged get() = model.apps.value.hashCode() != lastAppsHash
     private val isQueryChanged get() = model.query.value != lastQuery
     private var contextMenuInfo: ContextMenu.ContextMenuInfo? = null
-
 
     private var exportApkPkg: String? = null
     private val exportApk =
@@ -71,7 +72,11 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
                 }.onSuccess {
                     HUI.showToast(R.string.msg_extract_apk, uri.toString())
                 }.onFailure {
-                    HUI.showToast(R.string.operation_failed, it.localizedMessage ?: "Unknown", true)
+                    HUI.showToast(
+                        R.string.operation_failed,
+                        "${it.javaClass.simpleName}: ${it.localizedMessage ?: getString(R.string.error_unknown)}",
+                        true
+                    )
                 }
                 dialog.dismiss()
             }
@@ -95,6 +100,14 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
             activity.appbar.setLiftOnScrollTargetView(this)
             layoutManager = GridLayoutManager(activity, resources.getInteger(R.integer.apps_span))
             adapter = appsAdapter
+            addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                    super.onScrollStateChanged(recyclerView, newState)
+                    if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
+                        currentSearchView?.clearFocus()
+                    }
+                }
+            })
             applyDefaultInsetter { paddingRelative(isRtl, bottom = isLandscape) }
             registerForContextMenu(this)
         }
@@ -124,7 +137,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
     }
 
     override fun onItemClick(buttonView: CompoundButton) {
-//        buttonView.toggle()
+        buttonView.toggle()
     }
 
     override fun onCreateContextMenu(
@@ -157,7 +170,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
             R.id.action_uninstall -> uninstallApp(name, pkg)
             R.id.action_reinstall -> {
                 if (AppManager.reinstallApp(pkg)) updateAppList()
-                else HUI.showToast(R.string.operation_failed, name)
+                else HUI.showToast(R.string.operation_failed, name, true)
             }
 
             else -> return super.onContextItemSelected(item)
@@ -206,6 +219,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_apps, menu)
         val searchView = menu.findItem(R.id.action_search).actionView as SearchView
+        currentSearchView = searchView
         if (HailData.nineKeySearch) {
             val editText = searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)
             editText.inputType = InputType.TYPE_CLASS_PHONE
@@ -218,6 +232,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
 
             override fun onQueryTextSubmit(query: String): Boolean {
                 model.postQuery(query, 0L)
+                searchView.clearFocus()
                 return true
             }
         })
@@ -287,9 +302,10 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
     private fun updateAppList() = model.updateAppList()
     private fun updateDisplayAppList() = model.updateDisplayAppList()
 
-    override fun onDestroy() {
+    override fun onDestroyView() {
+        currentSearchView = null
         appsAdapter.onDestroy()
-        super.onDestroy()
+        super.onDestroyView()
         _binding = null
     }
 }

@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import com.aistra.hail.app.AppInfo
+import com.aistra.hail.app.HailData
 import com.aistra.hail.app.HailData.tags
 import com.aistra.hail.databinding.FragmentHomeBinding
 import com.aistra.hail.extensions.applyDefaultInsetter
@@ -28,7 +29,7 @@ class HomeFragment : MainFragment() {
         if (tags.size == 1) binding.tabs.isVisible = false
         binding.pager.adapter = HomeAdapter(this)
         TabLayoutMediator(binding.tabs, binding.pager) { tab, position ->
-            tab.text = tags[position].first
+            tab.text = HailData.getDisplayTagName(tags[position], requireContext())
         }.attach()
         binding.tabs.applyDefaultInsetter { paddingRelative(isRtl, start = !activity.isLandscape, end = true) }
         return binding.root

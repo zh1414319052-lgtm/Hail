@@ -25,6 +25,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.*
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.aistra.hail.HailApp.Companion.app
@@ -32,11 +33,12 @@ import com.aistra.hail.R
 import com.aistra.hail.app.HailData
 import com.aistra.hail.ui.main.MainFragment
 import com.aistra.hail.ui.theme.AppTheme
+import com.aistra.hail.utils.AppLocaleHelper
 import com.aistra.hail.utils.HPackages
 import com.aistra.hail.utils.HUI
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.imageview.ShapeableImageView
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 
 class AboutFragment : MainFragment() {
 
@@ -45,7 +47,10 @@ class AboutFragment : MainFragment() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 AppTheme {
-                    AboutScreen(HPackages.getUnhiddenPackageInfoOrNull(app.packageName)!!.firstInstallTime)
+                    AboutScreen(
+                        HPackages.getUnhiddenPackageInfoOrNull(app.packageName)?.firstInstallTime
+                            ?: System.currentTimeMillis()
+                    )
                 }
             }
         }
@@ -58,19 +63,30 @@ class AboutFragment : MainFragment() {
     private fun AboutScreen(installTime: Long) {
         var openLicenseDialog by remember { mutableStateOf(false) }
         if (openLicenseDialog) LicenseDialog { openLicenseDialog = false }
+        val dateText = remember(installTime) {
+            DateFormat.getDateInstance(DateFormat.MEDIUM, AppLocaleHelper.getSystemPrimaryLocale())
+                .format(installTime)
+        }
         Column(
             modifier = Modifier.verticalScroll(state = rememberScrollState())
         ) {
             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
             Card(
                 onClick = { HUI.openLink(HailData.URL_WHY_FREE_SOFTWARE) },
-                modifier = Modifier.height(dimensionResource(R.dimen.header_height))
+                modifier = Modifier.defaultMinSize(minHeight = dimensionResource(R.dimen.header_height))
+                    .fillMaxWidth()
                     .padding(horizontal = dimensionResource(R.dimen.padding_medium))
             ) {
                 Column(
-                    modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(
+                            horizontal = dimensionResource(R.dimen.padding_medium),
+                            vertical = dimensionResource(R.dimen.padding_medium)
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(
                         dimensionResource(R.dimen.padding_extra_small), Alignment.CenterVertically
-                    ), horizontalAlignment = Alignment.CenterHorizontally
+                    ),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Image(
                         painter = painterResource(R.drawable.ic_launcher_foreground),
@@ -79,10 +95,16 @@ class AboutFragment : MainFragment() {
                         contentScale = ContentScale.None
                     )
                     Text(
-                        text = stringResource(R.string.app_name), style = MaterialTheme.typography.bodyLarge
+                        text = stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium
                     )
                     Text(
                         text = stringResource(R.string.app_slogan), style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = stringResource(R.string.haoke_edition_notice),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -94,8 +116,13 @@ class AboutFragment : MainFragment() {
                 ClickableItem(
                     icon = Icons.Outlined.InstallMobile,
                     title = R.string.label_time,
-                    desc = SimpleDateFormat.getDateInstance().format(installTime)
+                    desc = dateText
                 ) { HUI.showToast("\uD83E\uDD76\uD83D\uDCA8\uD83D\uDC09") }
+                ClickableItem(
+                    icon = Icons.Outlined.Public,
+                    title = R.string.action_haoke_tools,
+                    desc = stringResource(R.string.summary_haoke_tools)
+                ) { HUI.openLink(HailData.URL_HAOKE) }
             }
             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
             OutlinedCard(modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.padding_medium))) {
@@ -141,7 +168,7 @@ class AboutFragment : MainFragment() {
                 vertical = dimensionResource(if (desc == null) R.dimen.padding_medium else R.dimen.padding_large)
             )
         )
-        Column {
+        Column(modifier = Modifier.padding(end = dimensionResource(R.dimen.padding_medium))) {
             Text(text = stringResource(title), style = MaterialTheme.typography.bodyLarge)
             if (desc != null) Text(text = desc, style = MaterialTheme.typography.bodyMedium)
         }
@@ -178,7 +205,7 @@ class AboutFragment : MainFragment() {
             .setSingleChoiceItems(R.array.donate_payment_entries, 0) { dialog, which ->
                 dialog.dismiss()
                 when (which) {
-                    0 -> if (HUI.openLink(HailData.URL_ALIPAY_API).not()) {
+                    0 -> if (HUI.openLink(HailData.URL_ALIPAY_API, notifyFailure = false).not()) {
                         HUI.openLink(HailData.URL_ALIPAY)
                     }
 
@@ -190,7 +217,7 @@ class AboutFragment : MainFragment() {
                         }).setPositiveButton(R.string.donate_wechat_scan) { _, _ ->
                             app.packageManager.getLaunchIntentForPackage("com.tencent.mm")?.let {
                                 it.putExtra("LauncherUI.From.Scaner.Shortcut", true)
-                                startActivity(it)
+                                runCatching { startActivity(it) }.onFailure { HUI.showToast(R.string.app_not_installed, true) }
                             } ?: HUI.showToast(R.string.app_not_installed)
                         }.setNegativeButton(android.R.string.cancel, null).show()
 

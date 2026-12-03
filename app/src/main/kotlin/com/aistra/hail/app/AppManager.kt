@@ -27,7 +27,7 @@ object AppManager {
     }
 
     fun setListFrozen(frozen: Boolean, vararg appInfo: AppInfo): String? {
-        val excludeMe = appInfo.filter { it.packageName != BuildConfig.APPLICATION_ID }
+        val actionable = appInfo.filter { it.packageName != BuildConfig.APPLICATION_ID && it.applicationInfo != null }
         var i = 0
         var denied = false
         var name = String()
@@ -35,20 +35,25 @@ object AppManager {
             // call setListFrozen for some batch-style working mode here
             // fallback to setAppFrozen otherwise
             else -> {
-                excludeMe.forEach {
-                    when {
-                        setAppFrozen(it.packageName, frozen) -> {
-                            i++
-                            name = it.name.toString()
-                        }
-
-                        it.applicationInfo != null -> denied = true
+                actionable.forEach {
+                    if (setAppFrozen(it.packageName, frozen)) {
+                        i++
+                        name = it.name.toString()
+                    } else {
+                        denied = true
                     }
                 }
             }
         }
         return if (denied && i == 0) null else if (i == 1) name else i.toString()
     }
+
+    fun getFrozenInstalledApps(list: List<AppInfo> = HailData.checkedList): List<AppInfo> =
+        list.filter {
+            it.packageName != BuildConfig.APPLICATION_ID &&
+                it.applicationInfo != null &&
+                isAppFrozen(it.packageName)
+        }
 
     fun setAppFrozen(packageName: String, frozen: Boolean): Boolean =
         packageName != BuildConfig.APPLICATION_ID && when (HailData.workingMode) {

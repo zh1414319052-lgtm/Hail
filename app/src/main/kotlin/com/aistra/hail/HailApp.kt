@@ -6,44 +6,74 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import com.aistra.hail.app.AppManager
 import com.aistra.hail.app.HailData
+import com.aistra.hail.app.WorkingModePolicy
 import com.aistra.hail.services.AutoFreezeService
+import com.aistra.hail.utils.AppLocaleHelper
 import com.aistra.hail.utils.HDhizuku
+import com.aistra.hail.utils.HLog
 import com.aistra.hail.utils.HTarget
 
 class HailApp : Application() {
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocaleHelper.wrapContext(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
         app = this
+        AppLocaleHelper.applyToContextResources(this)
         // DirtyDataUpdater.update(app)
         if (!HTarget.S) setAppTheme(HailData.appTheme)
         if (HailData.workingMode.startsWith(HailData.DHIZUKU)) HDhizuku.init()
     }
 
-    fun setAutoFreezeService(autoFreezeAfterLock: Boolean = HailData.autoFreezeAfterLock, context: Context = app) {
-        val start = autoFreezeAfterLock && HailData.checkedList.any {
-            it.packageName != packageName && it.applicationInfo != null && !AppManager.isAppFrozen(it.packageName) && !it.whitelisted
-        }
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        AppLocaleHelper.applyToContextResources(this)
+    }
+
+    fun localizedContext(): Context = AppLocaleHelper.wrapContext(this)
+
+    fun setAutoFreezeService(autoFreezeAfterLock: Boolean = HailData.autoFreezeAfterLock, context: Context = app): Boolean {
+        val start = WorkingModePolicy.shouldRunAutoFreezeService(
+            autoFreezeAfterLock = autoFreezeAfterLock,
+            workingMode = HailData.workingMode,
+            checkedList = HailData.checkedList,
+            selfPackageName = packageName,
+            isInstalled = { it.applicationInfo != null },
+            isFrozen = { AppManager.isAppFrozen(it) }
+        )
         val intent = Intent(app, AutoFreezeService::class.java)
-        if (start) {
+        return if (start) {
             setAutoFreezeServiceEnabled(true)
-            ContextCompat.startForegroundService(context, intent)
+            runCatching {
+                ContextCompat.startForegroundService(context, intent)
+                true
+            }.getOrElse { e ->
+                HLog.e(e)
+                false
+            }
         } else {
-            stopService(intent)
+            runCatching { stopService(intent) }.onFailure { HLog.e(it) }
             setAutoFreezeServiceEnabled(false)
+            true
         }
     }
 
     fun setAutoFreezeServiceEnabled(enabled: Boolean) {
-        packageManager.setComponentEnabledSetting(
-            ComponentName(app, AutoFreezeService::class.java),
-            if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            PackageManager.DONT_KILL_APP
-        )
+        runCatching {
+            packageManager.setComponentEnabledSetting(
+                ComponentName(app, AutoFreezeService::class.java),
+                if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP
+            )
+        }.onFailure { HLog.e(it) }
     }
 
     fun setAppTheme(theme: String) {
@@ -62,7 +92,6 @@ class HailApp : Application() {
             }
         )
     }
-
 
     companion object {
         lateinit var app: HailApp private set

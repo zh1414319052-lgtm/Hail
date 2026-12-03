@@ -1,6 +1,7 @@
 package com.aistra.hail.ui.api
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager.NameNotFoundException
 import android.net.Uri
@@ -24,17 +25,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import com.aistra.hail.BuildConfig
 import com.aistra.hail.HailApp.Companion.app
 import com.aistra.hail.R
 import com.aistra.hail.app.AppInfo
 import com.aistra.hail.app.AppManager
 import com.aistra.hail.app.HailApi
 import com.aistra.hail.app.HailData
+import com.aistra.hail.app.WorkingModePolicy
 import com.aistra.hail.ui.theme.AppTheme
 import com.aistra.hail.utils.*
 import com.aistra.hail.work.HWork.setAutoFreeze
 
 class ApiActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleHelper.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         runCatching {
@@ -67,7 +74,7 @@ class ApiActivity : ComponentActivity() {
             HailApi.ACTION_FREEZE_AUTO -> setAutoFreeze(false)
             HailApi.ACTION_LOCK -> lockScreen(false)
             HailApi.ACTION_LOCK_FREEZE -> lockScreen(true)
-            else -> throw IllegalArgumentException("Unknown action:\n$action")
+            else -> throw IllegalArgumentException(getString(R.string.error_unknown_action, action.toString()))
         }
         return true
     }
@@ -88,7 +95,9 @@ class ApiActivity : ComponentActivity() {
      * hail://lock_freeze
      */
     private fun handleSchema(uri: Uri?): Boolean {
-        if (uri?.scheme != "hail") throw IllegalArgumentException("Unknown scheme:\n${uri?.scheme}")
+        if (uri?.scheme != "hail") {
+            throw IllegalArgumentException(getString(R.string.error_unknown_scheme, uri?.scheme.toString()))
+        }
         return handleAction(
             when (uri.host) {
                 "launch" -> HailApi.ACTION_LAUNCH
@@ -102,7 +111,7 @@ class ApiActivity : ComponentActivity() {
                 "freeze_auto" -> HailApi.ACTION_FREEZE_AUTO
                 "lock" -> HailApi.ACTION_LOCK
                 "lock_freeze" -> HailApi.ACTION_LOCK_FREEZE
-                else -> throw IllegalArgumentException("Unknown host:\n${uri.host}")
+                else -> throw IllegalArgumentException(getString(R.string.error_unknown_host, uri.host.toString()))
             }
         )
     }
@@ -175,7 +184,7 @@ class ApiActivity : ComponentActivity() {
             )
         }?.also {
             HPackages.getApplicationInfoOrNull(it) ?: throw NameNotFoundException(getString(R.string.app_not_installed))
-        } ?: throw IllegalArgumentException("Package must not be null")
+        } ?: throw IllegalArgumentException(getString(R.string.error_package_required))
 
     private val requireTagId: Int
         get() = intent.run {
@@ -183,8 +192,8 @@ class ApiActivity : ComponentActivity() {
             else getStringExtra(HailData.KEY_TAG)
         }?.let {
             HailData.tags.find { tag -> tag.first == it }?.second
-                ?: throw IllegalStateException("Tag unavailable:\n$it")
-        } ?: throw IllegalArgumentException("Tag must not be null")
+                ?: throw IllegalStateException(getString(R.string.error_tag_unavailable, it))
+        } ?: throw IllegalArgumentException(getString(R.string.error_tag_required))
 
     private fun launchApp(pkg: String, tagId: Int? = null) {
         if (tagId != null) setListFrozen(false, HailData.checkedList.filter { tagId in it.tagIdList })
@@ -192,16 +201,24 @@ class ApiActivity : ComponentActivity() {
             app.setAutoFreezeService()
         }
         if (HailData.workingMode == HailData.MODE_ISLAND_HIDE) {
-            HIsland.ensureLaunchIntentExists(packageName)
+            HIsland.ensureLaunchIntentExists(pkg)
         }
         packageManager.getLaunchIntentForPackage(pkg)?.let {
             HShortcuts.addDynamicShortcut(pkg)
-            startActivity(it)
+            runCatching {
+                startActivity(it)
+            }.onFailure { e ->
+                HLog.e(e)
+                throw IllegalStateException(
+                    getString(R.string.msg_launch_failed, "${e.javaClass.simpleName}: ${e.localizedMessage ?: e.message.orEmpty()}"),
+                    e
+                )
+            }
         } ?: throw ActivityNotFoundException(getString(R.string.activity_not_found))
     }
 
     private fun setAppFrozen(pkg: String, frozen: Boolean) = when {
-        frozen && !HailData.isChecked(pkg) -> throw SecurityException("Package not checked")
+        frozen && !HailData.isChecked(pkg) -> throw SecurityException(getString(R.string.error_package_not_checked))
         AppManager.isAppFrozen(pkg) != frozen && !AppManager.setAppFrozen(
             pkg, frozen
         ) -> throw IllegalStateException(getString(R.string.permission_denied))
@@ -218,8 +235,14 @@ class ApiActivity : ComponentActivity() {
     private fun setListFrozen(
         frozen: Boolean, list: List<AppInfo> = HailData.checkedList, skipWhitelisted: Boolean = false
     ) {
-        val filtered =
-            list.filter { AppManager.isAppFrozen(it.packageName) != frozen && !(skipWhitelisted && it.whitelisted) }
+        val filtered = WorkingModePolicy.filterActionableApps(
+            list = list,
+            frozen = frozen,
+            skipWhitelisted = skipWhitelisted,
+            selfPackageName = BuildConfig.APPLICATION_ID,
+            isInstalled = { it.applicationInfo != null },
+            isFrozen = { AppManager.isAppFrozen(it) }
+        )
         when (val result = AppManager.setListFrozen(frozen, *filtered.toTypedArray())) {
             null -> throw IllegalStateException(getString(R.string.permission_denied))
             else -> {

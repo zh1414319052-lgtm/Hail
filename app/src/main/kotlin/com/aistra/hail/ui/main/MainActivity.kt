@@ -1,5 +1,7 @@
 package com.aistra.hail.ui.main
 
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.Menu
 import androidx.appcompat.app.AppCompatActivity
@@ -17,10 +19,12 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
+import com.aistra.hail.HailApp.Companion.app
 import com.aistra.hail.R
 import com.aistra.hail.app.HailData
 import com.aistra.hail.databinding.ActivityMainBinding
 import com.aistra.hail.extensions.*
+import com.aistra.hail.utils.AppLocaleHelper
 import com.aistra.hail.utils.HPolicy
 import com.aistra.hail.utils.HUI
 import com.google.android.material.appbar.AppBarLayout
@@ -30,32 +34,95 @@ import com.google.android.material.floatingactionbutton.ExtendedFloatingActionBu
 class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedListener {
     lateinit var fab: ExtendedFloatingActionButton
     lateinit var appbar: AppBarLayout
+    private lateinit var binding: ActivityMainBinding
+    private lateinit var navController: NavController
+    private var appliedLanguageTag: String = ""
+    private var needsBiometricVerify: Boolean = true
+    private var isBiometricPromptShowing: Boolean = false
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleHelper.wrapContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        appliedLanguageTag = AppLocaleHelper.getTargetLanguageTag()
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val binding = initView()
-        if (!HailData.biometricLogin || BiometricManager.from(this)
-                .canAuthenticate(BIOMETRIC_STRONG or DEVICE_CREDENTIAL) != BiometricManager.BIOMETRIC_SUCCESS
-        ) return
+        binding = initView()
+        needsBiometricVerify = savedInstanceState?.getBoolean(KEY_NEEDS_BIOMETRIC, true) ?: true
+        maybeTriggerBiometric()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_NEEDS_BIOMETRIC, needsBiometricVerify)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val currentTag = AppLocaleHelper.getTargetLanguageTag()
+        if (currentTag != appliedLanguageTag) {
+            AppLocaleHelper.applyToContextResources(app)
+            recreate()
+            return
+        }
+        maybeTriggerBiometric()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations && HailData.biometricLogin) {
+            needsBiometricVerify = true
+            binding.root.isVisible = false
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val currentTag = AppLocaleHelper.getTargetLanguageTag()
+        if (currentTag != appliedLanguageTag) {
+            AppLocaleHelper.applyToContextResources(app)
+            recreate()
+        }
+    }
+
+    private fun maybeTriggerBiometric() {
+        if (!HailData.biometricLogin) {
+            needsBiometricVerify = false
+            binding.root.isVisible = true
+            return
+        }
+        if (!needsBiometricVerify || isBiometricPromptShowing) return
+        val authenticators = BIOMETRIC_STRONG or DEVICE_CREDENTIAL
+        if (BiometricManager.from(this).canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
+            needsBiometricVerify = false
+            binding.root.isVisible = true
+            return
+        }
         binding.root.isVisible = false
+        isBiometricPromptShowing = true
         val biometricPrompt = BiometricPrompt(
             this,
             ContextCompat.getMainExecutor(this),
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     super.onAuthenticationError(errorCode, errString)
-                    HUI.showToast(errString)
+                    isBiometricPromptShowing = false
+                    HUI.showToast(errString, true)
                     finishAndRemoveTask()
                 }
 
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     super.onAuthenticationSucceeded(result)
+                    isBiometricPromptShowing = false
+                    needsBiometricVerify = false
                     binding.root.isVisible = true
                 }
             })
-        val promptInfo = BiometricPrompt.PromptInfo.Builder().setTitle(getString(R.string.action_biometric))
-            .setSubtitle(getString(R.string.msg_biometric)).setNegativeButtonText(getString(android.R.string.cancel))
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(R.string.action_biometric))
+            .setSubtitle(getString(R.string.msg_biometric))
+            .setAllowedAuthenticators(authenticators)
             .build()
         biometricPrompt.authenticate(promptInfo)
     }
@@ -67,7 +134,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         appbar = appBarMain.appBarLayout
 
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
-        val navController = navHostFragment.navController
+        navController = navHostFragment.navController
         navController.addOnDestinationChangedListener(this@MainActivity)
         val appBarConfiguration = AppBarConfiguration.Builder(
             R.id.nav_home, R.id.nav_apps, R.id.nav_settings, R.id.nav_about
@@ -86,6 +153,14 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         fab.applyDefaultInsetter { marginRelative(isRtl, end = true, bottom = isLandscape) }
     }
 
+    fun navigateToDestination(destinationId: Int) {
+        binding.bottomNav?.selectedItemId = destinationId
+        binding.navRail?.selectedItemId = destinationId
+        if (navController.currentDestination?.id != destinationId) {
+            runCatching { navController.navigate(destinationId) }
+        }
+    }
+
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menu?.let { MenuCompat.setGroupDividerEnabled(it, true) }
         return super.onCreateOptionsMenu(menu)
@@ -99,15 +174,14 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    /* override fun onStop() {
-        super.onStop()
-        if (HailData.biometricLogin) finishAndRemoveTask()
-    } */
-
     override fun onDestinationChanged(
         controller: NavController, destination: NavDestination, arguments: Bundle?
     ) {
         fab.tag = destination.id == R.id.nav_home
         if (fab.tag == true) fab.show() else fab.hide()
+    }
+
+    companion object {
+        private const val KEY_NEEDS_BIOMETRIC = "needs_biometric_verify"
     }
 }

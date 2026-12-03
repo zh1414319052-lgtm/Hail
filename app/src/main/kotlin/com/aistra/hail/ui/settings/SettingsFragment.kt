@@ -35,8 +35,10 @@ import androidx.lifecycle.lifecycleScope
 import com.aistra.hail.HailApp.Companion.app
 import com.aistra.hail.R
 import com.aistra.hail.app.AppManager
+import com.aistra.hail.app.ConfigBackupManager
 import com.aistra.hail.app.HailApi
 import com.aistra.hail.app.HailData
+import com.aistra.hail.app.WorkingModePolicy
 import com.aistra.hail.databinding.DialogInputBinding
 import com.aistra.hail.ui.main.MainActivity
 import com.aistra.hail.ui.main.MainFragment
@@ -55,9 +57,76 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.zhanghai.compose.preference.*
 import rikka.shizuku.Shizuku
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class SettingsFragment : MainFragment(), MenuProvider {
     private val requestPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    private val backupConfigLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri == null) return@registerForActivityResult
+            lifecycleScope.launch {
+                runCatching {
+                    val json = HailData.exportBackupJson()
+                    val appCount = HailData.checkedList.size
+                    val tagCount = HailData.tags.size
+                    withContext(Dispatchers.IO) {
+                        requireContext().contentResolver.openOutputStream(uri, "rwt")?.use { out ->
+                            out.write(json.toByteArray(Charsets.UTF_8))
+                            out.flush()
+                        } ?: throw IllegalStateException("OutputStream unavailable")
+                    }
+                    appCount to tagCount
+                }.onSuccess { (appCount, tagCount) ->
+                    HUI.showToast(getString(R.string.msg_backup_success, appCount, tagCount))
+                }.onFailure { e ->
+                    HLog.e(e)
+                    HUI.showToast(
+                        R.string.operation_failed,
+                        "${e.javaClass.simpleName}: ${e.localizedMessage ?: getString(R.string.error_unknown)}",
+                        true
+                    )
+                }
+            }
+        }
+
+    private val restoreConfigLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            lifecycleScope.launch {
+                val parsed = runCatching {
+                    val text = withContext(Dispatchers.IO) {
+                        requireContext().contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)
+                            ?.use { it.readText() }
+                            ?: throw IllegalStateException("InputStream unavailable")
+                    }
+                    ConfigBackupManager.parseFromJson(text, getString(R.string.label_default))
+                }
+                parsed.onFailure { e ->
+                    HLog.e(e)
+                    HUI.showToast(
+                        R.string.msg_restore_invalid,
+                        "${e.javaClass.simpleName}: ${e.localizedMessage ?: getString(R.string.error_unknown)}",
+                        true
+                    )
+                }.onSuccess { snapshot ->
+                    if (!isAdded) return@onSuccess
+                    MaterialAlertDialogBuilder(requireActivity())
+                        .setTitle(R.string.action_restore_config)
+                        .setMessage(getString(R.string.msg_restore_confirm, snapshot.apps.size, snapshot.tags.size))
+                        .setPositiveButton(android.R.string.ok) { _, _ ->
+                            HailData.applyBackupSnapshot(snapshot)
+                            HUI.showToast(
+                                getString(R.string.msg_restore_success, snapshot.apps.size, snapshot.tags.size)
+                            )
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                }
+            }
+        }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val menuHost = requireActivity() as MenuHost
@@ -262,7 +331,35 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 icon = { Icon(imageVector = Icons.Outlined.CleaningServices, contentDescription = null) },
                 onClick = ::resetDynamicShortcuts
             )
+            horizontalDivider()
+            preferenceCategory(
+                key = "backup_restore",
+                title = { Text(text = stringResource(R.string.title_backup_restore)) }
+            )
+            preference(
+                key = "backup_config",
+                title = { Text(text = stringResource(R.string.action_backup_config)) },
+                summary = { Text(text = stringResource(R.string.summary_backup_config)) },
+                icon = { Icon(imageVector = Icons.Outlined.UploadFile, contentDescription = null) },
+                onClick = ::launchBackupConfig
+            )
+            preference(
+                key = "restore_config",
+                title = { Text(text = stringResource(R.string.action_restore_config)) },
+                summary = { Text(text = stringResource(R.string.summary_restore_config)) },
+                icon = { Icon(imageVector = Icons.Outlined.Download, contentDescription = null) },
+                onClick = ::launchRestoreConfig
+            )
         }
+    }
+
+    private fun launchBackupConfig() {
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+        backupConfigLauncher.launch("hail-backup-$stamp.json")
+    }
+
+    private fun launchRestoreConfig() {
+        restoreConfigLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
     }
 
     private fun LazyListScope.horizontalDivider() = item { HorizontalDivider() }
@@ -341,8 +438,11 @@ class SettingsFragment : MainFragment(), MenuProvider {
         type = type,
         valueToText = { it.toEntry(values, entriesId) })
 
-    private fun String.toEntry(values: List<String>, @ArrayRes entriesId: Int): String =
-        resources.getStringArray(entriesId)[values.indexOf(this)]
+    private fun String.toEntry(values: List<String>, @ArrayRes entriesId: Int): String {
+        val entries = resources.getStringArray(entriesId)
+        val index = values.indexOf(this).takeIf { it in entries.indices } ?: 0
+        return entries[index]
+    }
 
     private fun resetDynamicShortcuts() {
         HShortcuts.removeAllDynamicShortcuts()
@@ -357,27 +457,27 @@ class SettingsFragment : MainFragment(), MenuProvider {
             .setItems(R.array.pin_shortcut_entries) { _, which ->
                 when (which) {
                     0 -> MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.action_freeze_tag)
-                        .setItems(HailData.tags.map { it.first }.toTypedArray()) { _, index ->
+                        .setItems(HailData.tags.map { HailData.getDisplayTagName(it, requireContext()) }.toTypedArray()) { _, index ->
                             val tag = HailData.tags[index].first
                             HShortcuts.addPinShortcut(
                                 AppCompatResources.getDrawable(
                                     requireContext(), R.drawable.ic_round_frozen_shortcut
                                 )!!,
                                 HailApi.ACTION_FREEZE_TAG + tag,
-                                tag,
+                                HailData.getDisplayTagName(HailData.tags[index], requireContext()),
                                 HailApi.getIntentForTag(HailApi.ACTION_FREEZE_TAG, tag)
                             )
                         }.setNegativeButton(android.R.string.cancel, null).show()
 
                     1 -> MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.action_unfreeze_tag)
-                        .setItems(HailData.tags.map { it.first }.toTypedArray()) { _, index ->
+                        .setItems(HailData.tags.map { HailData.getDisplayTagName(it, requireContext()) }.toTypedArray()) { _, index ->
                             val tag = HailData.tags[index].first
                             HShortcuts.addPinShortcut(
                                 AppCompatResources.getDrawable(
                                     requireContext(), R.drawable.ic_round_unfrozen_shortcut
                                 )!!,
                                 HailApi.ACTION_UNFREEZE_TAG + tag,
-                                tag,
+                                HailData.getDisplayTagName(HailData.tags[index], requireContext()),
                                 HailApi.getIntentForTag(HailApi.ACTION_UNFREEZE_TAG, tag)
                             )
                         }.setNegativeButton(android.R.string.cancel, null).show()
@@ -427,9 +527,58 @@ class SettingsFragment : MainFragment(), MenuProvider {
             }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
+    /**
+     * Guards against switching working modes while apps remain frozen under an incompatible
+     * freeze mechanism (upstream #423). Returns true if switching can proceed immediately.
+     */
+    private fun guardModeSwitchIfNeeded(
+        rememberState: MutableState<String>,
+        targetMode: String,
+        onConfirmed: () -> Unit = {}
+    ): Boolean {
+        val currentMode = HailData.workingMode
+        if (!WorkingModePolicy.isModeSwitchRisky(currentMode, targetMode)) {
+            onConfirmed()
+            return true
+        }
+        val frozenApps = AppManager.getFrozenInstalledApps()
+        if (frozenApps.isEmpty()) {
+            onConfirmed()
+            return true
+        }
+        val currentLabel = currentMode.toEntry(HailData.WORKING_MODE_VALUES, R.array.working_mode_entries)
+        val targetLabel = targetMode.toEntry(HailData.WORKING_MODE_VALUES, R.array.working_mode_entries)
+        MaterialAlertDialogBuilder(requireActivity())
+            .setTitle(R.string.title_switch_mode_warning)
+            .setMessage(getString(R.string.msg_switch_mode_warning, frozenApps.size, currentLabel, targetLabel))
+            .setPositiveButton(R.string.action_unfreeze_and_switch) { _, _ ->
+                lifecycleScope.launch {
+                    val remaining = withContext(Dispatchers.IO) {
+                        AppManager.setListFrozen(false, *frozenApps.toTypedArray())
+                        AppManager.getFrozenInstalledApps()
+                    }
+                    if (remaining.isEmpty()) {
+                        rememberState.value = targetMode
+                        onConfirmed()
+                        app.setAutoFreezeService()
+                        activity.invalidateOptionsMenu()
+                    } else {
+                        HUI.showToast(R.string.msg_switch_mode_unfreeze_failed, true)
+                    }
+                }
+            }
+            .setNeutralButton(R.string.action_switch_anyway) { _, _ ->
+                rememberState.value = targetMode
+                onConfirmed()
+                app.setAutoFreezeService()
+                activity.invalidateOptionsMenu()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+        return false
+    }
+
     fun onWorkingModeChange(rememberState: MutableState<String>, mode: String): Boolean {
-        // Show/hide terminal menu.
-        activity.invalidateOptionsMenu()
         when {
             mode.startsWith(HailData.OWNER) -> if (!HPolicy.isDeviceOwnerActive) {
                 MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.title_set_owner)
@@ -443,7 +592,10 @@ class SettingsFragment : MainFragment(), MenuProvider {
             mode.startsWith(HailData.DHIZUKU) -> return runCatching {
                 Dhizuku.init(app)
                 when {
-                    Dhizuku.isPermissionGranted() -> true
+                    Dhizuku.isPermissionGranted() -> guardModeSwitchIfNeeded(rememberState, mode) {
+                        activity.invalidateOptionsMenu()
+                    }
+
                     else -> {
                         lifecycleScope.launch {
                             val result = callbackFlow {
@@ -454,9 +606,14 @@ class SettingsFragment : MainFragment(), MenuProvider {
                                 })
                                 awaitClose()
                             }.first()
-                            if (result) {
-                                rememberState.value = mode
-                                if (HTarget.O) HDhizuku.setDelegatedScopes()
+                            if (result && isAdded) {
+                                if (guardModeSwitchIfNeeded(rememberState, mode) {
+                                        if (HTarget.O) HDhizuku.setDelegatedScopes()
+                                        activity.invalidateOptionsMenu()
+                                    }
+                                ) {
+                                    rememberState.value = mode
+                                }
                             }
                         }
                         false
@@ -464,21 +621,23 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 }
             }.getOrElse {
                 HLog.e(it)
-                HUI.showToast(R.string.permission_denied)
+                HUI.showToast(R.string.permission_denied, true)
                 false
             }
 
             mode.startsWith(HailData.SU) -> if (!HShell.checkSU) {
-                HUI.showToast(R.string.permission_denied)
+                HUI.showToast(R.string.permission_denied, true)
                 return false
             }
 
             mode.startsWith(HailData.SHIZUKU) -> return runCatching {
                 when {
                     Shizuku.isPreV11() -> throw IllegalStateException("unsupported shizuku version")
-                    Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED -> true
+                    Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED ->
+                        guardModeSwitchIfNeeded(rememberState, mode) { activity.invalidateOptionsMenu() }
+
                     Shizuku.shouldShowRequestPermissionRationale() -> {
-                        HUI.showToast(R.string.permission_denied)
+                        HUI.showToast(R.string.permission_denied, true)
                         false
                     }
 
@@ -496,14 +655,21 @@ class SettingsFragment : MainFragment(), MenuProvider {
                                     Shizuku.removeRequestPermissionResultListener(listener)
                                 }
                             }.first()
-                            if (result) rememberState.value = mode
+                            if (result && isAdded) {
+                                if (guardModeSwitchIfNeeded(rememberState, mode) {
+                                        activity.invalidateOptionsMenu()
+                                    }
+                                ) {
+                                    rememberState.value = mode
+                                }
+                            }
                         }
                         false
                     }
                 }
             }.getOrElse {
                 HLog.e(it)
-                HUI.showToast(R.string.shizuku_missing)
+                HUI.showToast(R.string.shizuku_missing, true)
                 false
             }
 
@@ -523,21 +689,25 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 }
             }.getOrElse {
                 HLog.e(it)
-                HUI.showToast(R.string.permission_denied)
+                HUI.showToast(R.string.permission_denied, true)
                 false
-            }.also {
-                if (it) {
+            }.let { granted ->
+                if (!granted) false
+                else guardModeSwitchIfNeeded(rememberState, mode) {
                     HIsland.checkOwnerApp()
+                    activity.invalidateOptionsMenu()
                 }
             }
 
             mode.startsWith(HailData.PRIVAPP) -> if (!HPackages.isPrivilegedApp(app.packageName)) {
-                HUI.showToast(R.string.permission_denied)
+                HUI.showToast(R.string.permission_denied, true)
                 return false
             }
         }
 
-        return true
+        return guardModeSwitchIfNeeded(rememberState, mode) {
+            activity.invalidateOptionsMenu()
+        }
     }
 
     private suspend fun onTerminalResult(exitValue: Int, msg: String?) = withContext(Dispatchers.Main) {

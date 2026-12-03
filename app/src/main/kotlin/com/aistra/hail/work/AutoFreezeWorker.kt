@@ -15,8 +15,13 @@ class AutoFreezeWorker(context: Context, params: WorkerParameters) : Worker(cont
         if ((inputData.getBoolean(HailData.ACTION_LOCK, true)
                     && HSystem.isInteractive(applicationContext))
             || isSkipWhileCharging(applicationContext)
-        ) return Result.success() // Not stopping the AutoFreezeService here. The worker will run at some point. Then we'll stop the Service
-        val checkedList = HailData.checkedList.filter { !isSkipApp(applicationContext, it) }
+        ) return Result.success()
+        val activeNotifications = if (HailData.skipNotifyingApp) {
+            AutoFreezeService.getActiveNotificationsSafe()
+        } else {
+            emptyArray()
+        }
+        val checkedList = HailData.checkedList.filter { !isSkipApp(applicationContext, it, activeNotifications) }
         val result = AppManager.setListFrozen(true, *checkedList.toTypedArray())
         return if (result == null) {
             Result.failure()
@@ -29,8 +34,14 @@ class AutoFreezeWorker(context: Context, params: WorkerParameters) : Worker(cont
     private fun isSkipWhileCharging(context: Context): Boolean =
         HailData.skipWhileCharging && HSystem.isCharging(context)
 
-    private fun isSkipApp(context: Context, appInfo: AppInfo): Boolean =
-        AppManager.isAppFrozen(appInfo.packageName) || (HailData.skipForegroundApp && HSystem.isForegroundApp(
-            context, appInfo.packageName
-        )) || (HailData.skipNotifyingApp && AutoFreezeService.instance.activeNotifications.any { it.packageName == appInfo.packageName }) || appInfo.whitelisted
+    private fun isSkipApp(
+        context: Context,
+        appInfo: AppInfo,
+        activeNotifications: Array<android.service.notification.StatusBarNotification>
+    ): Boolean =
+        appInfo.applicationInfo == null ||
+            AppManager.isAppFrozen(appInfo.packageName) ||
+            (HailData.skipForegroundApp && HSystem.isForegroundApp(context, appInfo.packageName)) ||
+            (HailData.skipNotifyingApp && activeNotifications.any { it.packageName == appInfo.packageName }) ||
+            appInfo.whitelisted
 }
