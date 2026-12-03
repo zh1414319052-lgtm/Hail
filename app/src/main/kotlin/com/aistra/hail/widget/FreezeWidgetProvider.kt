@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.widget.RemoteViews
 import com.aistra.hail.BuildConfig
 import com.aistra.hail.HailApp.Companion.app
@@ -23,8 +24,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * Standard 1x1 / 2x1 home-screen App Widget (upstream #266 / #275) that freezes
- * non-whitelisted apps with a single tap and shows the live frozen count.
+ * Style C (Warm Tactile Clay) 2x1 / 1x1 home-screen App Widget that freezes
+ * non-whitelisted apps with a single tap and adapts cleanly between 1x1 compact key and 2x1 status card.
  */
 class FreezeWidgetProvider : AppWidgetProvider() {
 
@@ -33,6 +34,16 @@ class FreezeWidgetProvider : AppWidgetProvider() {
         appWidgetIds.forEach { widgetId ->
             updateSingleWidget(localized, appWidgetManager, widgetId)
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        updateSingleWidget(AppLocaleHelper.wrapContext(context), appWidgetManager, appWidgetId, newOptions)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -85,7 +96,11 @@ class FreezeWidgetProvider : AppWidgetProvider() {
                 }
             } catch (t: Throwable) {
                 HLog.e(t)
-                HUI.showToast(R.string.operation_failed, "${t.javaClass.simpleName}: ${t.localizedMessage.orEmpty()}", true)
+                HUI.showToast(
+                    R.string.operation_failed,
+                    "${t.javaClass.simpleName}: ${t.localizedMessage.orEmpty()}",
+                    true
+                )
             } finally {
                 requestUpdateAll(context)
                 pendingResult.finish()
@@ -95,6 +110,7 @@ class FreezeWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_WIDGET_FREEZE = "${BuildConfig.APPLICATION_ID}.widget.ACTION_FREEZE_NON_WHITELISTED"
+        private const val COMPACT_WIDTH_DP_THRESHOLD = 110
 
         fun requestUpdateAll(context: Context) {
             runCatching {
@@ -109,21 +125,30 @@ class FreezeWidgetProvider : AppWidgetProvider() {
         private fun updateSingleWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
-            appWidgetId: Int
+            appWidgetId: Int,
+            optionsOverride: Bundle? = null
         ) {
-            val views = RemoteViews(context.packageName, R.layout.widget_freeze)
-            views.setTextViewText(R.id.widget_title, context.getString(R.string.app_name))
+            val options = optionsOverride ?: appWidgetManager.getAppWidgetOptions(appWidgetId)
+            val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 140)
+            val compact = minWidthDp in 1 until COMPACT_WIDTH_DP_THRESHOLD
 
-            val installed = HailData.checkedList.filter { it.applicationInfo != null }
-            val statusText = when {
-                HailData.workingMode == HailData.MODE_DEFAULT -> context.getString(R.string.widget_status_idle)
-                installed.isEmpty() -> context.getString(R.string.widget_status_empty)
-                else -> {
-                    val frozenCount = installed.count { AppManager.isAppFrozen(it.packageName) }
-                    context.getString(R.string.widget_status_count, frozenCount, installed.size)
+            val views = RemoteViews(
+                context.packageName,
+                if (compact) R.layout.widget_freeze_compact else R.layout.widget_freeze
+            )
+            if (!compact) {
+                views.setTextViewText(R.id.widget_title, context.getString(R.string.app_name))
+                val installed = HailData.checkedList.filter { it.applicationInfo != null }
+                val statusText = when {
+                    HailData.workingMode == HailData.MODE_DEFAULT -> context.getString(R.string.widget_status_idle)
+                    installed.isEmpty() -> context.getString(R.string.widget_status_empty)
+                    else -> {
+                        val frozenCount = installed.count { AppManager.isAppFrozen(it.packageName) }
+                        context.getString(R.string.widget_status_count, frozenCount, installed.size)
+                    }
                 }
+                views.setTextViewText(R.id.widget_status, statusText)
             }
-            views.setTextViewText(R.id.widget_status, statusText)
 
             val clickIntent = Intent(context, FreezeWidgetProvider::class.java).apply {
                 action = ACTION_WIDGET_FREEZE

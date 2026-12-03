@@ -3,8 +3,12 @@ package com.aistra.hail.ui.main
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.Menu
+import android.view.View
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.ActionMenuView
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -12,6 +16,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.core.view.MenuCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
@@ -24,12 +29,14 @@ import com.aistra.hail.R
 import com.aistra.hail.app.HailData
 import com.aistra.hail.databinding.ActivityMainBinding
 import com.aistra.hail.extensions.*
+import com.aistra.hail.ui.clay.ClayStyle
 import com.aistra.hail.utils.AppLocaleHelper
 import com.aistra.hail.utils.HPolicy
 import com.aistra.hail.utils.HUI
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedListener {
     lateinit var fab: ExtendedFloatingActionButton
@@ -40,6 +47,9 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     private var needsBiometricVerify: Boolean = true
     private var isBiometricPromptShowing: Boolean = false
 
+    val snackbarAnchorView: View
+        get() = binding.clayDock ?: fab
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocaleHelper.wrapContext(newBase))
     }
@@ -48,7 +58,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         super.onCreate(savedInstanceState)
         appliedLanguageTag = AppLocaleHelper.getTargetLanguageTag()
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        binding = initView()
+        initView()
         needsBiometricVerify = savedInstanceState?.getBoolean(KEY_NEEDS_BIOMETRIC, true) ?: true
         maybeTriggerBiometric()
     }
@@ -127,34 +137,91 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         biometricPrompt.authenticate(promptInfo)
     }
 
-    private fun initView() = ActivityMainBinding.inflate(layoutInflater).apply {
-        setContentView(root)
-        setSupportActionBar(appBarMain.toolbar)
-        fab = appBarMain.fab
-        appbar = appBarMain.appBarLayout
+    private fun initView() {
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        binding.apply {
+            setContentView(root)
+            setSupportActionBar(appBarMain.toolbar)
+            fab = appBarMain.fab
+            appbar = appBarMain.appBarLayout
 
-        val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
-        navController = navHostFragment.navController
-        navController.addOnDestinationChangedListener(this@MainActivity)
-        val appBarConfiguration = AppBarConfiguration.Builder(
-            R.id.nav_home, R.id.nav_apps, R.id.nav_settings, R.id.nav_about
-        ).build()
-        setupActionBarWithNavController(navController, appBarConfiguration)
-        bottomNav?.setupWithNavController(navController)
-        navRail?.setupWithNavController(navController)
+            val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
+            navController = navHostFragment.navController
+            val appBarConfiguration = AppBarConfiguration.Builder(
+                R.id.nav_home, R.id.nav_apps, R.id.nav_settings, R.id.nav_about
+            ).build()
+            setupActionBarWithNavController(navController, appBarConfiguration)
+            navRail?.setupWithNavController(navController)
+            clayDock?.onTabSelected = { destinationId ->
+                navigateToDestination(destinationId)
+            }
+            navController.addOnDestinationChangedListener(this@MainActivity)
 
-        val isRtl = isRtl
-        val isLandscape = isLandscape
-        appBarMain.appBarLayout.applyDefaultInsetter {
-            paddingRelative(isRtl, start = !isLandscape, end = true, top = true)
+            val isRtl = isRtl
+            val isLandscape = isLandscape
+            appBarMain.appBarLayout.applyDefaultInsetter {
+                paddingRelative(isRtl, start = !isLandscape, end = true, top = true)
+            }
+            clayDock?.applyDefaultInsetter { paddingRelative(isRtl, start = true, end = true, bottom = true) }
+            navRail?.applyDefaultInsetter { paddingRelative(isRtl, start = true, top = true, bottom = true) }
+            if (isLandscape) {
+                fab.applyDefaultInsetter { marginRelative(isRtl, end = true, bottom = true) }
+            } else {
+                fab.isVisible = false
+            }
+
+            styleToolbarAppearance()
         }
-        bottomNav?.applyDefaultInsetter { paddingRelative(isRtl, start = true, end = true, bottom = true) }
-        navRail?.applyDefaultInsetter { paddingRelative(isRtl, start = true, top = true, bottom = true) }
-        fab.applyDefaultInsetter { marginRelative(isRtl, end = true, bottom = isLandscape) }
+    }
+
+    private fun styleToolbarAppearance() {
+        val toolbar = binding.appBarMain.toolbar
+        toolbar.post {
+            toolbar.children.forEach { child ->
+                if (child is TextView) {
+                    child.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+                    child.typeface = ClayStyle.typeface(this, 700)
+                    child.setTextColor(ContextCompat.getColor(this, R.color.clay_text_primary))
+                } else if (child is ActionMenuView) {
+                    styleActionMenuTray(child)
+                }
+            }
+        }
+    }
+
+    private fun styleActionMenuTray(menuView: ActionMenuView) {
+        val hasItems = menuView.childCount > 0
+        if (hasItems) {
+            val hPad = ClayStyle.dp(this, 6f).roundToInt()
+            val vPad = ClayStyle.dp(this, 2f).roundToInt()
+            menuView.background = ClayStyle.recessedDrawable(this, cornerDp = 22f)
+            menuView.setPadding(hPad, vPad, hPad, vPad)
+            (menuView.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
+                val endMargin = ClayStyle.dp(this, 10f).roundToInt()
+                if (lp.marginEnd != endMargin) {
+                    lp.marginEnd = endMargin
+                    menuView.layoutParams = lp
+                }
+            }
+        } else {
+            menuView.background = null
+            menuView.setPadding(0, 0, 0, 0)
+        }
+    }
+
+    fun refreshToolbarTray() {
+        styleToolbarAppearance()
+    }
+
+    fun setCenterFreezeAction(onClick: () -> Unit, onLongClick: () -> Boolean) {
+        binding.clayDock?.onCenterFreezeClick = onClick
+        binding.clayDock?.onCenterFreezeLongClick = onLongClick
+        fab.setOnClickListener { onClick() }
+        fab.setOnLongClickListener { onLongClick() }
     }
 
     fun navigateToDestination(destinationId: Int) {
-        binding.bottomNav?.selectedItemId = destinationId
+        binding.clayDock?.setSelectedDestination(destinationId)
         binding.navRail?.selectedItemId = destinationId
         if (navController.currentDestination?.id != destinationId) {
             runCatching { navController.navigate(destinationId) }
@@ -163,7 +230,13 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menu?.let { MenuCompat.setGroupDividerEnabled(it, true) }
+        styleToolbarAppearance()
         return super.onCreateOptionsMenu(menu)
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu?): Boolean {
+        styleToolbarAppearance()
+        return super.onPrepareOptionsMenu(menu)
     }
 
     fun ownerRemoveDialog() {
@@ -177,8 +250,15 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     override fun onDestinationChanged(
         controller: NavController, destination: NavDestination, arguments: Bundle?
     ) {
-        fab.tag = destination.id == R.id.nav_home
-        if (fab.tag == true) fab.show() else fab.hide()
+        binding.clayDock?.setSelectedDestination(destination.id)
+        val isHome = destination.id == R.id.nav_home
+        fab.tag = isHome
+        if (isLandscape) {
+            if (isHome) fab.show() else fab.hide()
+        } else {
+            fab.isVisible = false
+        }
+        styleToolbarAppearance()
     }
 
     companion object {

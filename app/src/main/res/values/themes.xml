@@ -1,6 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
-    <style name="Theme.Base" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
+    <!-- Font compliance: Noto Sans SC (SIL OFL 1.1, commercial use allowed) -->
+    <style name="Theme.Base" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">?isLightTheme</item>
@@ -9,6 +10,9 @@
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
         <item name="android:enforceStatusBarContrast" tools:targetApi="q">false</item>
         <item name="android:enforceNavigationBarContrast" tools:targetApi="q">false</item>
+        <item name="android:windowBackground">@color/clay_canvas</item>
+        <item name="android:fontFamily">@font/noto_sans_sc</item>
+        <item name="fontFamily">@font/noto_sans_sc</item>
     </style>
 
     <style name="Theme.Hail" parent="Theme.Base">
@@ -58,6 +62,64 @@
         <item name="colorSurfaceContainer">@color/md_theme_surfaceContainer</item>
         <item name="colorSurfaceContainerHigh">@color/md_theme_surfaceContainerHigh</item>
         <item name="colorSurfaceContainerHighest">@color/md_theme_surfaceContainerHighest</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Hail.ClayDialog</item>
+        <item name="popupMenuBackground">@drawable/bg_clay_popup_menu</item>
+        <item name="android:popupMenuStyle">@style/Widget.Hail.ClayPopupMenu</item>
+    </style>
+
+    <style name="ThemeOverlay.Hail.ClayDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/MaterialAlertDialog.Hail.Clay</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/TextAppearance.Hail.ClayDialogTitle</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/TextAppearance.Hail.ClayDialogBody</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Hail.ClayDialogPositiveButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Hail.ClayDialogNegativeButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.Hail.ClayDialogNegativeButton</item>
+        <item name="android:backgroundDimAmount">0.38</item>
+    </style>
+
+    <style name="MaterialAlertDialog.Hail.Clay" parent="MaterialAlertDialog.Material3">
+        <item name="background">@drawable/bg_clay_dialog</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Hail.ClayDialog</item>
+    </style>
+
+    <style name="ShapeAppearance.Hail.ClayDialog" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerSize">26dp</item>
+    </style>
+
+    <style name="TextAppearance.Hail.ClayDialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textColor">@color/clay_text_primary</item>
+        <item name="android:textSize">19sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="fontFamily">@font/noto_sans_sc</item>
+    </style>
+
+    <style name="TextAppearance.Hail.ClayDialogBody" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textColor">@color/clay_text_primary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="fontFamily">@font/noto_sans_sc</item>
+    </style>
+
+    <style name="Widget.Hail.ClayDialogPositiveButton" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/clay_primary</item>
+        <item name="android:textColor">@color/clay_on_primary</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:paddingHorizontal">18dp</item>
+        <item name="android:layout_marginStart">8dp</item>
+    </style>
+
+    <style name="Widget.Hail.ClayDialogNegativeButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="backgroundTint">@color/clay_surface_raised</item>
+        <item name="strokeColor">@color/clay_border</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:textColor">@color/clay_text_primary</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:paddingHorizontal">16dp</item>
+    </style>
+
+    <style name="Widget.Hail.ClayPopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_clay_popup_menu</item>
     </style>
 
     <style name="Theme.Hail.Translucent">
@@ -69,7 +131,15 @@
         <item name="android:windowIsTranslucent">true</item>
     </style>
 
-    <style name="Theme.Hail.AppBarOverlay" parent="ThemeOverlay.Material3.ActionBar"/>
+    <style name="Theme.Hail.AppBarOverlay" parent="ThemeOverlay.Material3.ActionBar">
+        <item name="colorControlNormal">@color/clay_text_primary</item>
+        <item name="android:textColorPrimary">@color/clay_text_primary</item>
+        <item name="android:textColorSecondary">@color/clay_text_secondary</item>
+    </style>
 
-    <style name="Theme.Hail.PopupOverlay" parent="ThemeOverlay.Material3"/>
+    <style name="Theme.Hail.PopupOverlay" parent="ThemeOverlay.Material3">
+        <item name="android:colorBackground">@color/clay_surface_raised</item>
+        <item name="colorSurface">@color/clay_surface_raised</item>
+        <item name="colorOnSurface">@color/clay_text_primary</item>
+    </style>
 </resources>

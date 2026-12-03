@@ -5,6 +5,7 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.*
 import android.widget.EditText
+import android.widget.TextView
 import androidx.appcompat.widget.SearchView
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -22,6 +23,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
@@ -42,16 +44,15 @@ import com.aistra.hail.app.WorkingModePolicy
 import com.aistra.hail.databinding.DialogInputBinding
 import com.aistra.hail.databinding.FragmentPagerBinding
 import com.aistra.hail.extensions.*
+import com.aistra.hail.ui.clay.ClayStyle
 import com.aistra.hail.ui.common.OperationLogDialog
 import com.aistra.hail.ui.main.MainFragment
 import com.aistra.hail.ui.theme.AppTheme
 import com.aistra.hail.utils.*
 import com.aistra.hail.widget.FreezeWidgetProvider
 import com.aistra.hail.work.HWork
-import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,18 +68,18 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     private val binding get() = _binding!!
     private lateinit var pagerAdapter: PagerAdapter
     private var currentSearchView: SearchView? = null
+    private val homeFragment: HomeFragment? get() = parentFragment as? HomeFragment
     private var multiselect: Boolean
         set(value) {
-            (parentFragment as HomeFragment).multiselect = value
+            homeFragment?.multiselect = value
         }
-        get() = (parentFragment as HomeFragment).multiselect
-    private val selectedList get() = (parentFragment as HomeFragment).selectedList
-    private val tabs: TabLayout? get() = (parentFragment as? HomeFragment)?.binding?.tabs
-    private val adapter: HomeAdapter? get() = (parentFragment as? HomeFragment)?.binding?.pager?.adapter as? HomeAdapter
+        get() = homeFragment?.multiselect ?: false
+    private val selectedList get() = homeFragment?.selectedList ?: mutableListOf()
+    private val adapter: HomeAdapter? get() = homeFragment?.binding?.pager?.adapter as? HomeAdapter
     private val pageTagId: Int? get() = arguments?.takeIf { it.containsKey(ARG_TAG_ID) }?.getInt(ARG_TAG_ID)
     private val tag: Pair<String, Int>?
         get() = pageTagId?.let { id -> HailData.tags.find { it.second == id } }
-            ?: tabs?.let { HailData.tags.getOrNull(it.selectedTabPosition) }
+            ?: homeFragment?.let { HailData.tags.getOrNull(it.selectedTagPosition) }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -90,23 +91,16 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             onItemClickListener = this@PagerFragment
             onItemLongClickListener = this@PagerFragment
         }
+
+        // Style C tactile surfaces
+        binding.modeIdleBanner.background = ClayStyle.raisedDrawable(requireContext(), cornerDp = 18f)
+        binding.emptyCard.background = ClayStyle.raisedDrawable(requireContext(), cornerDp = 24f)
         binding.btnGoApps.setOnClickListener { activity.navigateToDestination(R.id.nav_apps) }
         binding.btnGoSettings.setOnClickListener { activity.navigateToDestination(R.id.nav_settings) }
         binding.btnBannerSettings.setOnClickListener { activity.navigateToDestination(R.id.nav_settings) }
-        binding.homeStatusText.setOnClickListener { activity.navigateToDestination(R.id.nav_settings) }
-        binding.homeFilterGroup.setOnCheckedStateChangeListener { _, checkedIds ->
-            val selectedId = checkedIds.firstOrNull() ?: R.id.chip_filter_all
-            val newFilter = when (selectedId) {
-                R.id.chip_filter_unfrozen -> HomeStatusFilter.UNFROZEN
-                R.id.chip_filter_frozen -> HomeStatusFilter.FROZEN
-                R.id.chip_filter_whitelisted -> HomeStatusFilter.WHITELISTED
-                else -> HomeStatusFilter.ALL
-            }
-            if (newFilter != statusFilter) {
-                statusFilter = newFilter
-                updateCurrentList()
-            }
-        }
+
+        setupFilterButtons()
+
         binding.recyclerView.run {
             layoutManager = GridLayoutManager(
                 activity, resources.getInteger(
@@ -118,21 +112,23 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                     super.onScrollStateChanged(recyclerView, newState)
                     when (newState) {
-                        RecyclerView.SCROLL_STATE_IDLE -> activity.fab.run {
-                            postDelayed({ if (tag != null) show() }, 1000)
+                        RecyclerView.SCROLL_STATE_IDLE -> if (activity.isLandscape) {
+                            activity.fab.postDelayed({ if (activity.fab.tag == true) activity.fab.show() }, 800)
                         }
 
                         RecyclerView.SCROLL_STATE_DRAGGING -> {
                             currentSearchView?.clearFocus()
-                            activity.fab.hide()
+                            if (activity.isLandscape) activity.fab.hide()
                         }
                     }
                 }
             })
-            applyDefaultInsetter { paddingRelative(isRtl, bottom = isLandscape) }
+            applyDefaultInsetter { paddingRelative(isRtl, bottom = true) }
         }
 
         binding.refresh.apply {
+            setColorSchemeColors(ContextCompat.getColor(requireContext(), R.color.clay_primary))
+            setProgressBackgroundColorSchemeColor(ContextCompat.getColor(requireContext(), R.color.clay_surface_raised))
             setOnRefreshListener {
                 updateCurrentList()
                 binding.refresh.isRefreshing = false
@@ -142,24 +138,61 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         return binding.root
     }
 
+    private fun filterButtonMap(): Map<HomeStatusFilter, TextView> = mapOf(
+        HomeStatusFilter.ALL to binding.btnFilterAll,
+        HomeStatusFilter.UNFROZEN to binding.btnFilterUnfrozen,
+        HomeStatusFilter.FROZEN to binding.btnFilterFrozen,
+        HomeStatusFilter.WHITELISTED to binding.btnFilterWhitelisted
+    )
+
+    private fun setupFilterButtons() {
+        filterButtonMap().forEach { (filter, button) ->
+            ClayStyle.attachTactilePress(button, 0.94f)
+            button.setOnClickListener {
+                if (statusFilter != filter) {
+                    statusFilter = filter
+                    renderFilterButtons()
+                    updateCurrentList()
+                }
+            }
+        }
+        renderFilterButtons()
+    }
+
+    private fun renderFilterButtons() {
+        val ctx = requireContext()
+        val onPrimary = ContextCompat.getColor(ctx, R.color.clay_on_primary)
+        val textPrimary = ContextCompat.getColor(ctx, R.color.clay_text_primary)
+        filterButtonMap().forEach { (filter, button) ->
+            val selected = filter == statusFilter
+            button.background = if (selected) {
+                ClayStyle.primaryPillDrawable(ctx, cornerDp = 15f)
+            } else {
+                ClayStyle.raisedDrawable(ctx, cornerDp = 15f, elevationDp = 2.6f)
+            }
+            button.setTextColor(if (selected) onPrimary else textPrimary)
+            button.typeface = ClayStyle.typeface(ctx, if (selected) 700 else 500)
+            button.isSelected = selected
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         updateCurrentList()
         updateBarTitle()
-        activity.appbar.setLiftOnScrollTargetView(binding.recyclerView)
-        tabs?.let { tabLayout ->
-            tabLayout.getTabAt(tabLayout.selectedTabPosition)?.view?.setOnLongClickListener {
-                if (isResumed) showTagDialog()
+        activity.refreshToolbarTray()
+        homeFragment?.onActiveTagLongClick = {
+            if (isResumed) showTagDialog()
+        }
+        activity.setCenterFreezeAction(
+            onClick = {
+                setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
+            },
+            onLongClick = {
+                setListFrozen(true)
                 true
             }
-        }
-        activity.fab.setOnClickListener {
-            setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
-        }
-        activity.fab.setOnLongClickListener {
-            setListFrozen(true)
-            true
-        }
+        )
     }
 
     private fun currentModeDisplayName(): String {
@@ -186,16 +219,14 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         val whitelistCount = tagScoped.count { it.whitelisted }
 
         val showStatusSection = !isSearching && tagScoped.isNotEmpty()
-        binding.homeStatusSection.isVisible = showStatusSection
-        if (showStatusSection) {
-            binding.homeStatusText.text = getString(
-                R.string.home_status_summary,
-                currentModeDisplayName(),
-                frozenCount,
-                installedInScope.size,
-                whitelistCount
-            )
-        }
+        homeFragment?.updateStatusSummary(
+            modeLabel = currentModeDisplayName(),
+            frozenCount = frozenCount,
+            totalCount = installedInScope.size,
+            whitelistCount = whitelistCount,
+            visible = showStatusSection
+        )
+        binding.homeFilterRow.isVisible = showStatusSection
 
         val filtered = if (isSearching) tagScoped else when (statusFilter) {
             HomeStatusFilter.ALL -> tagScoped
@@ -248,7 +279,8 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             return
         }
         if (info.applicationInfo == null) {
-            Snackbar.make(activity.fab, R.string.app_not_installed, Snackbar.LENGTH_LONG)
+            Snackbar.make(activity.snackbarAnchorView, R.string.app_not_installed, Snackbar.LENGTH_LONG)
+                .setAnchorView(activity.snackbarAnchorView)
                 .setAction(R.string.action_remove_home) { removeCheckedApp(info.packageName) }.show()
             return
         }
@@ -286,10 +318,11 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                     .setItems(entries) { _, i ->
                         HWork.setDeferredFrozen(pkg, !frozen, values[i].toLong())
                         Snackbar.make(
-                            activity.fab, resources.getQuantityString(
+                            activity.snackbarAnchorView, resources.getQuantityString(
                                 R.plurals.msg_deferred_task, values[i], values[i], actionText, info.name
                             ), Snackbar.LENGTH_INDEFINITE
-                        ).setAction(R.string.action_undo) { HWork.cancelWork(pkg) }.show()
+                        ).setAnchorView(activity.snackbarAnchorView)
+                            .setAction(R.string.action_undo) { HWork.cancelWork(pkg) }.show()
                     }.setNegativeButton(android.R.string.cancel, null).show()
             })
             add((if (info.pinned) R.string.action_unpin else R.string.action_pin) to {
@@ -310,7 +343,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             })
             add(R.string.action_tag_set to { tagDialog(info) })
             add(R.string.action_add_pin_shortcut to {
-                tabs?.takeIf { it.tabCount > 1 }?.let {
+                if (HailData.tags.size > 1) {
                     MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.action_unfreeze_tag)
                         .setItems(HailData.tags.map { t -> HailData.getDisplayTagName(t, requireContext()) }.toTypedArray()) { _, index ->
                             HShortcuts.addPinShortcut(
@@ -324,9 +357,11 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                                 info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)
                             )
                         }.setNegativeButton(android.R.string.cancel, null).show()
-                } ?: HShortcuts.addPinShortcut(
-                    info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)
-                )
+                } else {
+                    HShortcuts.addPinShortcut(
+                        info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)
+                    )
+                }
             })
             add(R.string.action_export_clipboard to { exportToClipboard(listOf(info)) })
             add(R.string.action_remove_home to { removeCheckedApp(pkg) })
@@ -381,10 +416,11 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 )
                 updateCurrentList()
                 Snackbar.make(
-                    activity.fab,
+                    activity.snackbarAnchorView,
                     getString(R.string.msg_temp_unfreeze, minutes, info.name),
                     Snackbar.LENGTH_LONG
-                ).setAction(R.string.action_undo) { HWork.cancelWork(pkg) }.show()
+                ).setAnchorView(activity.snackbarAnchorView)
+                    .setAction(R.string.action_undo) { HWork.cancelWork(pkg) }.show()
                 launchApp(pkg)
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -554,12 +590,12 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 TriStateCheckbox(
                     state = states[index],
                     onClick = null,
-                    colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.secondary)
+                    colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
                 )
                 Spacer(modifier = Modifier.width(24.dp))
                 Text(
                     text = HailData.getDisplayTagName(tag, requireContext()),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
@@ -653,7 +689,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     private fun showTagDialog(list: List<AppInfo>? = null) {
-        val tabLayout = tabs ?: return
+        val home = homeFragment ?: return
         val homeAdapter = adapter ?: return
 
         val binding = DialogInputBinding.inflate(layoutInflater)
@@ -674,10 +710,10 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 if (list != null) { // Add tag
                     HailData.tags.add(tagName to tagId)
                     homeAdapter.notifyItemInserted(homeAdapter.itemCount - 1)
-                    if (query.isEmpty() && tabLayout.tabCount == 2) tabLayout.isVisible = true
+                    home.renderTagSegments()
                     if (list == selectedList) triStateTagDialog() else tagDialog(list.first())
                 } else { // Rename tag
-                    val position = tabLayout.selectedTabPosition
+                    val position = home.selectedTagPosition
                     if (position !in HailData.tags.indices) return@setPositiveButton
                     val defaultTab = position == 0
                     val oldTagId = HailData.tags[position].second
@@ -690,12 +726,12 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                         HailData.saveApps()
                     }
                     homeAdapter.notifyItemChanged(position)
-                    tabLayout.getTabAt(position)?.text = tagName
+                    home.renderTagSegments()
                     updateCurrentList()
                 }
                 HailData.saveTags()
             }.apply {
-                val position = tabLayout.selectedTabPosition
+                val position = home.selectedTagPosition
                 if (list != null || position <= 0 || position !in HailData.tags.indices) return@apply
                 setNeutralButton(R.string.action_tag_remove) { _, _ ->
                     val tagIdToRemove = HailData.tags[position].second
@@ -708,7 +744,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                     toRemove.forEach { removeCheckedApp(it, false) }
                     HailData.tags.removeAt(position)
                     homeAdapter.notifyItemRemoved(position)
-                    if (tabLayout.tabCount == 1) tabLayout.isVisible = false
+                    home.renderTagSegments()
                     HailData.saveApps()
                     HailData.saveTags()
                     updateCurrentList()
@@ -762,9 +798,9 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     private fun MenuItem.updateIcon() = icon?.setTint(
-        MaterialColors.getColor(
-            activity.findViewById(R.id.toolbar),
-            if (multiselect) androidx.appcompat.R.attr.colorPrimary else com.google.android.material.R.attr.colorOnSurface
+        ContextCompat.getColor(
+            requireContext(),
+            if (multiselect) R.color.clay_primary else R.color.clay_text_primary
         )
     )
 
@@ -817,9 +853,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             override fun onQueryTextChange(newText: String): Boolean {
                 if (inited) {
                     query = newText
-                    tabs?.run {
-                        isVisible = query.isEmpty() && tabCount > 1
-                    }
+                    homeFragment?.setTabsVisibleForSearch(query.isEmpty())
                     updateCurrentList()
                 } else inited = true
                 return true
@@ -831,14 +865,11 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
         })
         menu.findItem(R.id.action_multiselect).updateIcon()
+        activity.refreshToolbarTray()
     }
 
     override fun onDestroyView() {
         currentSearchView = null
-        if (isAdded) {
-            activity.fab.setOnClickListener(null)
-            activity.fab.setOnLongClickListener(null)
-        }
         pagerAdapter.onDestroy()
         super.onDestroyView()
         _binding = null

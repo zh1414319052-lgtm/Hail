@@ -269,4 +269,6 @@
     <string name="widget_status_idle">Mode: Idle</string>
     <string name="widget_status_empty">No apps</string>
     <string name="widget_action_freeze">Freeze</string>
+    <string name="title_core_mode_security">Mode &amp; Security</string>
+    <string name="apps_checked_count">%1$d selected</string>
 </resources>

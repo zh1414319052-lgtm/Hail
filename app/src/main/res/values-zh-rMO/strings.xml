@@ -270,4 +270,6 @@
     <string name="widget_status_idle">模式：空闲</string>
     <string name="widget_status_empty">暂无应用</string>
     <string name="widget_action_freeze">一键冻结</string>
+    <string name="title_core_mode_security">核心模式与安全</string>
+    <string name="apps_checked_count">已选 %1$d 项</string>
 </resources>

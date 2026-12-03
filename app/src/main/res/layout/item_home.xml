@@ -1,27 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              xmlns:tools="http://schemas.android.com/tools"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:layout_margin="@dimen/padding_extra_small"
-              android:background="?selectableItemBackgroundBorderless"
-              android:gravity="center_horizontal"
-              android:orientation="vertical"
-              tools:viewBindingIgnore="true">
+<!-- Style C 2.5D Tactile App Tile (Raised Ivory when Unfrozen / Sunken Warm-Stone when Frozen) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/tile_root"
+    android:layout_width="match_parent"
+    android:layout_height="114dp"
+    android:layout_margin="5dp"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    tools:viewBindingIgnore="true">
 
-    <ImageView
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="6dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="10dp">
+
+        <ImageView
             android:id="@+id/app_icon"
-            android:layout_width="@dimen/app_icon_size"
-            android:layout_height="@dimen/app_icon_size"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
             android:contentDescription="@null"
-            android:padding="@dimen/padding_small"/>
+            android:padding="2dp"
+            android:scaleType="fitCenter" />
 
-    <com.google.android.material.textview.MaterialTextView
+        <com.google.android.material.textview.MaterialTextView
             android:id="@+id/app_name"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="7dp"
             android:ellipsize="end"
-            android:gravity="center_horizontal"
+            android:gravity="center"
+            android:includeFontPadding="false"
             android:maxLines="1"
-            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"/>
-</LinearLayout>
+            android:paddingHorizontal="2dp"
+            android:textColor="@color/clay_text_primary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Secondary Top-Right Ribbon (shown left of primary badge when both Pinned and Whitelisted) -->
+    <ImageView
+        android:id="@+id/badge_secondary"
+        android:layout_width="18dp"
+        android:layout_height="23dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="1dp"
+        android:layout_marginEnd="28dp"
+        android:contentDescription="@null"
+        android:visibility="gone" />
+
+    <!-- Primary Top-Right Uniform Status Ribbon/Shield (Frozen / Whitelisted / Pinned) -->
+    <ImageView
+        android:id="@+id/badge_primary"
+        android:layout_width="21dp"
+        android:layout_height="25dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="1dp"
+        android:layout_marginEnd="8dp"
+        android:contentDescription="@null"
+        android:visibility="gone" />
+
+</FrameLayout>

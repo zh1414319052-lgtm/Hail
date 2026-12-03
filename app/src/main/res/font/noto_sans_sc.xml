@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Noto Sans SC Variable Font (SIL OFL 1.1, commercial use allowed) with explicit wght axes -->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font
+        android:font="@font/noto_sans_sc_vf"
+        android:fontStyle="normal"
+        android:fontWeight="400"
+        android:fontVariationSettings="'wght' 450"
+        app:font="@font/noto_sans_sc_vf"
+        app:fontStyle="normal"
+        app:fontWeight="400"
+        app:fontVariationSettings="'wght' 450" />
+    <font
+        android:font="@font/noto_sans_sc_vf"
+        android:fontStyle="normal"
+        android:fontWeight="500"
+        android:fontVariationSettings="'wght' 550"
+        app:font="@font/noto_sans_sc_vf"
+        app:fontStyle="normal"
+        app:fontWeight="500"
+        app:fontVariationSettings="'wght' 550" />
+    <font
+        android:font="@font/noto_sans_sc_vf"
+        android:fontStyle="normal"
+        android:fontWeight="700"
+        android:fontVariationSettings="'wght' 720"
+        app:font="@font/noto_sans_sc_vf"
+        app:fontStyle="normal"
+        app:fontWeight="700"
+        app:fontVariationSettings="'wght' 720" />
+</font-family>

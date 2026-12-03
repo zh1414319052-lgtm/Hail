@@ -2,6 +2,8 @@ package com.aistra.hail.ui.settings
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.provider.Settings
 import android.view.*
@@ -9,24 +11,34 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.ArrayRes
 import androidx.annotation.StringRes
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ManageSearch
 import androidx.compose.material.icons.automirrored.outlined.Shortcut
 import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
@@ -44,7 +56,7 @@ import com.aistra.hail.databinding.DialogInputBinding
 import com.aistra.hail.ui.common.OperationLogDialog
 import com.aistra.hail.ui.main.MainActivity
 import com.aistra.hail.ui.main.MainFragment
-import com.aistra.hail.ui.theme.AppTheme
+import com.aistra.hail.ui.theme.*
 import com.aistra.hail.utils.*
 import com.aistra.hail.widget.FreezeWidgetProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -58,11 +70,13 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import me.zhanghai.compose.preference.*
+import me.zhanghai.compose.preference.ProvidePreferenceLocals
+import me.zhanghai.compose.preference.rememberPreferenceState
 import rikka.shizuku.Shizuku
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class SettingsFragment : MainFragment(), MenuProvider {
     private val requestPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -147,237 +161,425 @@ class SettingsFragment : MainFragment(), MenuProvider {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        activity.refreshToolbarTray()
+    }
+
+    private fun showChoiceDialog(
+        @StringRes titleId: Int,
+        values: List<String>,
+        labels: List<String>,
+        currentValue: String,
+        onSelected: (String) -> Unit
+    ) {
+        val checkedIndex = values.indexOf(currentValue).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(requireActivity())
+            .setTitle(titleId)
+            .setSingleChoiceItems(labels.toTypedArray(), checkedIndex) { dialog, which ->
+                dialog.dismiss()
+                if (which in values.indices) onSelected(values[which])
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     @Composable
     private fun SettingsScreen() {
-        val autoFreezeAfterLock = rememberPreferenceState(HailData.AUTO_FREEZE_AFTER_LOCK, false)
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            listPreference(
-                key = HailData.WORKING_MODE,
-                defaultValue = HailData.MODE_DEFAULT,
-                onValueChange = ::onWorkingModeChange,
-                values = HailData.WORKING_MODE_VALUES,
-                entriesId = R.array.working_mode_entries,
-                titleId = R.string.working_mode,
-                icon = Icons.Outlined.Adb,
-                type = ListPreferenceType.ALERT_DIALOG
-            )
-            preference(
-                key = "env_diagnostics",
-                title = { Text(text = stringResource(R.string.action_env_check)) },
-                summary = { Text(text = stringResource(R.string.summary_env_check)) },
-                icon = { Icon(imageVector = Icons.Outlined.HealthAndSafety, contentDescription = null) },
-                onClick = ::showEnvironmentDiagnostics
-            )
-            item(key = HailData.FORCE_STOP_BEFORE_SUSPEND, contentType = "SwitchPreference") {
-                val state = rememberPreferenceState(HailData.FORCE_STOP_BEFORE_SUSPEND, false)
-                SwitchPreference(
-                    value = state.value,
-                    onValueChange = { state.value = it },
-                    title = { Text(text = stringResource(R.string.force_stop_before_suspend)) },
-                    summary = { Text(text = stringResource(R.string.summary_force_stop_before_suspend)) },
-                    icon = { Icon(imageVector = Icons.Outlined.StopCircle, contentDescription = null) }
-                )
+        val clay = LocalClayColors.current
+        val workingModeState = rememberPreferenceState(HailData.WORKING_MODE, HailData.MODE_DEFAULT)
+        val forceStopState = rememberPreferenceState(HailData.FORCE_STOP_BEFORE_SUSPEND, false)
+        val biometricState = rememberPreferenceState(HailData.BIOMETRIC_LOGIN, false)
+
+        val appThemeState = rememberPreferenceState(HailData.APP_THEME, HailData.FOLLOW_SYSTEM)
+        val iconPackState = rememberPreferenceState(HailData.ICON_PACK, HailData.ACTION_NONE)
+        val grayscaleState = rememberPreferenceState(HailData.GRAYSCALE_ICON, true)
+        val compactIconState = rememberPreferenceState(HailData.COMPACT_ICON, false)
+        val adaptiveIconState = rememberPreferenceState(HailData.SYNTHESIZE_ADAPTIVE_ICONS, false)
+        val homeFontSizeState = rememberPreferenceState(HailData.HOME_FONT_SIZE, 14f)
+        val fuzzySearchState = rememberPreferenceState(HailData.FUZZY_SEARCH, false)
+        val nineKeyState = rememberPreferenceState(HailData.NINE_KEY_SEARCH, false)
+        val tileActionState = rememberPreferenceState(HailData.TILE_ACTION, HailData.tileAction)
+
+        val autoFreezeState = rememberPreferenceState(HailData.AUTO_FREEZE_AFTER_LOCK, false)
+        val autoFreezeDelayState = rememberPreferenceState(HailData.AUTO_FREEZE_DELAY, 0f)
+        val skipChargingState = rememberPreferenceState(HailData.SKIP_WHILE_CHARGING, false)
+        val skipForegroundState = rememberPreferenceState(HailData.SKIP_FOREGROUND_APP, false)
+        val skipNotifyingState = rememberPreferenceState(HailData.SKIP_NOTIFYING_APP, false)
+
+        val dynamicShortcutState = rememberPreferenceState(HailData.DYNAMIC_SHORTCUT_ACTION, HailData.ACTION_NONE)
+
+        val iconPackValues = remember {
+            mutableListOf(HailData.ACTION_NONE).apply {
+                addAll(Intent(Intent.ACTION_MAIN).addCategory("com.anddoes.launcher.THEME").let {
+                    if (HTarget.T) app.packageManager.queryIntentActivities(
+                        it, PackageManager.ResolveInfoFlags.of(0)
+                    ) else app.packageManager.queryIntentActivities(it, 0)
+                }.map { it.activityInfo.packageName })
             }
-            switchPreference(
-                key = HailData.BIOMETRIC_LOGIN,
-                defaultValue = false,
-                onValueChange = { _, value ->
-                    if (value) resetDynamicShortcuts()
-                    true
-                },
-                titleId = R.string.action_biometric,
-                icon = Icons.Outlined.Fingerprint
-            )
-            horizontalDivider()
-            preferenceCategory(key = "customize", title = { Text(text = stringResource(R.string.title_customize)) })
-            listPreference(
-                key = HailData.APP_THEME,
-                defaultValue = HailData.FOLLOW_SYSTEM,
-                onValueChange = { _, value ->
-                    app.setAppTheme(value)
-                    true
-                },
-                values = HailData.APP_THEME_VALUES,
-                entriesId = R.array.app_theme_entries,
-                titleId = R.string.app_theme,
-                icon = Icons.Outlined.DarkMode
-            )
-            listPreference(
-                key = HailData.ICON_PACK,
-                defaultValue = HailData.ACTION_NONE,
-                onValueChange = { _, _ ->
-                    AppIconCache.clear()
-                    true
-                },
-                values = mutableListOf(HailData.ACTION_NONE).apply {
-                    addAll(Intent(Intent.ACTION_MAIN).addCategory("com.anddoes.launcher.THEME").let {
-                        if (HTarget.T) app.packageManager.queryIntentActivities(
-                            it, PackageManager.ResolveInfoFlags.of(0)
-                        ) else app.packageManager.queryIntentActivities(it, 0)
-                    }.map { it.activityInfo.packageName })
-                },
-                titleId = R.string.icon_pack,
-                icon = Icons.Outlined.Palette,
-                summary = { iconPackName(it) },
-                valueToText = ::iconPackName
-            )
-            switchPreference(
-                key = HailData.GRAYSCALE_ICON,
-                defaultValue = true,
-                titleId = R.string.grayscale_icon,
-                icon = Icons.Outlined.FilterBAndW
-            )
-            switchPreference(
-                key = HailData.COMPACT_ICON,
-                defaultValue = false,
-                titleId = R.string.compact_icon,
-                icon = Icons.Outlined.Apps
-            )
-            switchPreference(
-                key = HailData.SYNTHESIZE_ADAPTIVE_ICONS,
-                defaultValue = false,
-                titleId = R.string.synthesize_adaptive_icons,
-                icon = Icons.Outlined.Layers
-            )
-            sliderPreference(
-                key = HailData.HOME_FONT_SIZE,
-                defaultValue = 14f,
-                title = { Text(text = stringResource(R.string.home_font_size)) },
-                valueRange = 11f..16f,
-                valueSteps = 4,
-                icon = { Icon(imageVector = Icons.Outlined.TextFields, contentDescription = null) },
-                valueText = { Text(text = "%.0f".format(it)) },
-            )
-            switchPreference(
-                key = HailData.FUZZY_SEARCH,
-                defaultValue = false,
-                titleId = R.string.fuzzy_search,
-                icon = Icons.AutoMirrored.Outlined.ManageSearch
-            )
-            switchPreference(
-                key = HailData.NINE_KEY_SEARCH,
-                defaultValue = false,
-                titleId = R.string.nine_key,
-                icon = Icons.Outlined.Dialpad
-            )
-            listPreference(
-                key = HailData.TILE_ACTION,
-                defaultValue = HailData.tileAction,
-                values = HailData.TILE_ACTION_VALUES,
-                entriesId = R.array.tile_action_entries,
-                titleId = R.string.tile_action,
-                icon = Icons.Outlined.DashboardCustomize
-            )
-            horizontalDivider()
-            preferenceCategory(key = "auto_freeze", title = { Text(text = stringResource(R.string.auto_freeze)) })
-            switchPreference(
-                rememberState = { autoFreezeAfterLock },
-                onValueChange = { _, value ->
-                    app.setAutoFreezeService(value)
-                    true
-                },
-                titleId = R.string.auto_freeze_after_lock,
-                icon = Icons.Outlined.ScreenLockPortrait
-            )
-            sliderPreference(
-                key = HailData.AUTO_FREEZE_DELAY,
-                defaultValue = 0f,
-                title = { Text(text = stringResource(R.string.auto_freeze_delay)) },
-                valueRange = 0f..30f,
-                valueSteps = 29,
-                enabled = { autoFreezeAfterLock.value },
-                icon = { Icon(imageVector = Icons.Outlined.LockClock, contentDescription = null) },
-                valueText = { Text(text = "%.0f".format(it)) },
-            )
-            switchPreference(
-                key = HailData.SKIP_WHILE_CHARGING,
-                defaultValue = false,
-                titleId = R.string.skip_while_charging,
-                enabled = autoFreezeAfterLock.value,
-                icon = Icons.Outlined.BatteryChargingFull
-            )
-            switchPreference(
-                key = HailData.SKIP_FOREGROUND_APP,
-                defaultValue = false,
-                onValueChange = { _, value ->
-                    if (value && !HSystem.checkOpUsageStats(requireContext())) {
-                        startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        false
-                    } else true
-                },
-                titleId = R.string.skip_foreground_app,
-                enabled = autoFreezeAfterLock.value,
-                icon = Icons.Outlined.Android
-            )
-            switchPreference(
-                key = HailData.SKIP_NOTIFYING_APP,
-                defaultValue = false,
-                onValueChange = { _, value ->
-                    val isGranted = NotificationManagerCompat.getEnabledListenerPackages(requireContext())
-                        .contains(requireContext().packageName)
-                    if (value && !isGranted) {
-                        app.setAutoFreezeServiceEnabled(true)
-                        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        false
-                    } else true
-                },
-                titleId = R.string.skip_notifying_app,
-                enabled = autoFreezeAfterLock.value,
-                icon = Icons.Outlined.NotificationsActive
-            )
-            horizontalDivider()
-            preferenceCategory(key = "shortcuts", title = { Text(text = stringResource(R.string.title_shortcuts)) })
-            preference(
-                key = "add_pin_shortcut",
-                title = { Text(text = stringResource(R.string.action_add_pin_shortcut)) },
-                icon = { Icon(imageVector = Icons.AutoMirrored.Outlined.Shortcut, contentDescription = null) },
-                onClick = ::addPinShortcut
-            )
-            listPreference(
-                key = HailData.DYNAMIC_SHORTCUT_ACTION,
-                defaultValue = HailData.ACTION_NONE,
-                onValueChange = { _, action ->
-                    HShortcuts.removeAllDynamicShortcuts()
-                    HShortcuts.addDynamicShortcutAction(action)
-                    true
-                },
-                values = HailData.DYNAMIC_SHORTCUT_ACTIONS,
-                entriesId = R.array.dynamic_shortcut_entries,
-                titleId = R.string.dynamic_shortcut_action,
-                icon = Icons.Outlined.AppShortcut
-            )
-            preference(
-                key = "clear_dynamic_shortcuts",
-                title = { Text(text = stringResource(R.string.action_clear_dynamic_shortcuts)) },
-                icon = { Icon(imageVector = Icons.Outlined.CleaningServices, contentDescription = null) },
-                onClick = ::resetDynamicShortcuts
-            )
-            horizontalDivider()
-            preferenceCategory(
-                key = "backup_restore",
-                title = { Text(text = stringResource(R.string.title_backup_restore)) }
-            )
-            preference(
-                key = "backup_config",
-                title = { Text(text = stringResource(R.string.action_backup_config)) },
-                summary = { Text(text = stringResource(R.string.summary_backup_config)) },
-                icon = { Icon(imageVector = Icons.Outlined.UploadFile, contentDescription = null) },
-                onClick = ::launchBackupConfig
-            )
-            preference(
-                key = "restore_config",
-                title = { Text(text = stringResource(R.string.action_restore_config)) },
-                summary = { Text(text = stringResource(R.string.summary_restore_config)) },
-                icon = { Icon(imageVector = Icons.Outlined.Download, contentDescription = null) },
-                onClick = ::launchRestoreConfig
-            )
-            preference(
-                key = "operation_log",
-                title = { Text(text = stringResource(R.string.action_operation_log)) },
-                summary = { Text(text = stringResource(R.string.summary_operation_log)) },
-                icon = { Icon(imageVector = Icons.Outlined.History, contentDescription = null) },
-                onClick = { OperationLogDialog.show(requireActivity()) }
-            )
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(clay.canvas),
+            contentPadding = PaddingValues(bottom = 116.dp)
+        ) {
+            // Section 1: Core Mode & Security
+            item(key = "sec_core") {
+                ClaySectionTitle(text = stringResource(R.string.title_core_mode_security))
+                ClayRaisedCard(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.Tune,
+                        title = stringResource(R.string.working_mode),
+                        summary = workingModeState.value.toEntry(HailData.WORKING_MODE_VALUES, R.array.working_mode_entries),
+                        summaryHighlighted = true,
+                        onClick = {
+                            val entries = resources.getStringArray(R.array.working_mode_entries).toList()
+                            showChoiceDialog(
+                                titleId = R.string.working_mode,
+                                values = HailData.WORKING_MODE_VALUES,
+                                labels = entries,
+                                currentValue = workingModeState.value
+                            ) { chosen ->
+                                if (onWorkingModeChange(workingModeState, chosen)) {
+                                    workingModeState.value = chosen
+                                }
+                            }
+                        }
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.HealthAndSafety,
+                        title = stringResource(R.string.action_env_check),
+                        summary = stringResource(R.string.summary_env_check),
+                        onClick = ::showEnvironmentDiagnostics
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.StopCircle,
+                        title = stringResource(R.string.force_stop_before_suspend),
+                        summary = stringResource(R.string.summary_force_stop_before_suspend),
+                        trailing = {
+                            ClaySwitch(
+                                checked = forceStopState.value,
+                                onCheckedChange = { forceStopState.value = it }
+                            )
+                        },
+                        onClick = { forceStopState.value = !forceStopState.value }
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.Fingerprint,
+                        title = stringResource(R.string.action_biometric),
+                        trailing = {
+                            ClaySwitch(
+                                checked = biometricState.value,
+                                onCheckedChange = { enabled ->
+                                    if (enabled) resetDynamicShortcuts()
+                                    biometricState.value = enabled
+                                }
+                            )
+                        },
+                        onClick = {
+                            val next = !biometricState.value
+                            if (next) resetDynamicShortcuts()
+                            biometricState.value = next
+                        }
+                    )
+                }
+            }
+
+            // Section 2: Customize
+            item(key = "sec_customize") {
+                ClaySectionTitle(text = stringResource(R.string.title_customize))
+                ClayRaisedCard(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.Palette,
+                        title = stringResource(R.string.app_theme),
+                        summary = appThemeState.value.toEntry(HailData.APP_THEME_VALUES, R.array.app_theme_entries),
+                        onClick = {
+                            val entries = resources.getStringArray(R.array.app_theme_entries).toList()
+                            showChoiceDialog(
+                                titleId = R.string.app_theme,
+                                values = HailData.APP_THEME_VALUES,
+                                labels = entries,
+                                currentValue = appThemeState.value
+                            ) { chosen ->
+                                appThemeState.value = chosen
+                                app.setAppTheme(chosen)
+                            }
+                        }
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.FilterBAndW,
+                        title = stringResource(R.string.grayscale_icon),
+                        trailing = {
+                            ClaySwitch(
+                                checked = grayscaleState.value,
+                                onCheckedChange = { grayscaleState.value = it }
+                            )
+                        },
+                        onClick = { grayscaleState.value = !grayscaleState.value }
+                    )
+                    ClayCardDivider()
+                    ClaySliderRow(
+                        icon = Icons.Outlined.TextFields,
+                        title = stringResource(R.string.home_font_size),
+                        value = homeFontSizeState.value,
+                        valueRange = 11f..16f,
+                        steps = 4,
+                        valueText = "${homeFontSizeState.value.roundToInt()}",
+                        onValueChange = { homeFontSizeState.value = it.roundToInt().toFloat() }
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.Apps,
+                        title = stringResource(R.string.compact_icon),
+                        trailing = {
+                            ClaySwitch(
+                                checked = compactIconState.value,
+                                onCheckedChange = { compactIconState.value = it }
+                            )
+                        },
+                        onClick = { compactIconState.value = !compactIconState.value }
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.Layers,
+                        title = stringResource(R.string.synthesize_adaptive_icons),
+                        trailing = {
+                            ClaySwitch(
+                                checked = adaptiveIconState.value,
+                                onCheckedChange = { adaptiveIconState.value = it }
+                            )
+                        },
+                        onClick = { adaptiveIconState.value = !adaptiveIconState.value }
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.DarkMode,
+                        title = stringResource(R.string.icon_pack),
+                        summary = iconPackName(iconPackState.value),
+                        onClick = {
+                            showChoiceDialog(
+                                titleId = R.string.icon_pack,
+                                values = iconPackValues,
+                                labels = iconPackValues.map(::iconPackName),
+                                currentValue = iconPackState.value
+                            ) { chosen ->
+                                AppIconCache.clear()
+                                iconPackState.value = chosen
+                            }
+                        }
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.AutoMirrored.Outlined.ManageSearch,
+                        title = stringResource(R.string.fuzzy_search),
+                        trailing = {
+                            ClaySwitch(
+                                checked = fuzzySearchState.value,
+                                onCheckedChange = { fuzzySearchState.value = it }
+                            )
+                        },
+                        onClick = { fuzzySearchState.value = !fuzzySearchState.value }
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.Dialpad,
+                        title = stringResource(R.string.nine_key),
+                        trailing = {
+                            ClaySwitch(
+                                checked = nineKeyState.value,
+                                onCheckedChange = { nineKeyState.value = it }
+                            )
+                        },
+                        onClick = { nineKeyState.value = !nineKeyState.value }
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.DashboardCustomize,
+                        title = stringResource(R.string.tile_action),
+                        summary = tileActionState.value.toEntry(HailData.TILE_ACTION_VALUES, R.array.tile_action_entries),
+                        onClick = {
+                            val entries = resources.getStringArray(R.array.tile_action_entries).toList()
+                            showChoiceDialog(
+                                titleId = R.string.tile_action,
+                                values = HailData.TILE_ACTION_VALUES,
+                                labels = entries,
+                                currentValue = tileActionState.value
+                            ) { chosen ->
+                                tileActionState.value = chosen
+                            }
+                        }
+                    )
+                }
+            }
+
+            // Section 3: Backup, Restore & Operation Logs
+            item(key = "sec_backup_logs") {
+                ClaySectionTitle(text = stringResource(R.string.title_backup_restore))
+                ClayRaisedCard(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.UploadFile,
+                        title = stringResource(R.string.action_backup_config),
+                        summary = stringResource(R.string.summary_backup_config),
+                        onClick = ::launchBackupConfig
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.Download,
+                        title = stringResource(R.string.action_restore_config),
+                        summary = stringResource(R.string.summary_restore_config),
+                        onClick = ::launchRestoreConfig
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.History,
+                        title = stringResource(R.string.action_operation_log),
+                        summary = stringResource(R.string.summary_operation_log),
+                        onClick = { OperationLogDialog.show(requireActivity()) }
+                    )
+                }
+            }
+
+            // Section 4: Auto Freeze
+            item(key = "sec_auto_freeze") {
+                ClaySectionTitle(text = stringResource(R.string.auto_freeze))
+                ClayRaisedCard(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.ScreenLockPortrait,
+                        title = stringResource(R.string.auto_freeze_after_lock),
+                        trailing = {
+                            ClaySwitch(
+                                checked = autoFreezeState.value,
+                                onCheckedChange = { enabled ->
+                                    app.setAutoFreezeService(enabled)
+                                    autoFreezeState.value = enabled
+                                }
+                            )
+                        },
+                        onClick = {
+                            val next = !autoFreezeState.value
+                            app.setAutoFreezeService(next)
+                            autoFreezeState.value = next
+                        }
+                    )
+                    ClayCardDivider()
+                    ClaySliderRow(
+                        icon = Icons.Outlined.LockClock,
+                        title = stringResource(R.string.auto_freeze_delay),
+                        value = autoFreezeDelayState.value,
+                        valueRange = 0f..30f,
+                        steps = 29,
+                        valueText = "${autoFreezeDelayState.value.roundToInt()}",
+                        enabled = autoFreezeState.value,
+                        onValueChange = { autoFreezeDelayState.value = it.roundToInt().toFloat() }
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.BatteryChargingFull,
+                        title = stringResource(R.string.skip_while_charging),
+                        enabled = autoFreezeState.value,
+                        trailing = {
+                            ClaySwitch(
+                                checked = skipChargingState.value,
+                                enabled = autoFreezeState.value,
+                                onCheckedChange = { skipChargingState.value = it }
+                            )
+                        },
+                        onClick = { skipChargingState.value = !skipChargingState.value }
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.Android,
+                        title = stringResource(R.string.skip_foreground_app),
+                        enabled = autoFreezeState.value,
+                        trailing = {
+                            ClaySwitch(
+                                checked = skipForegroundState.value,
+                                enabled = autoFreezeState.value,
+                                onCheckedChange = { enabled ->
+                                    if (enabled && !HSystem.checkOpUsageStats(requireContext())) {
+                                        startActivity(
+                                            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                                                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                    } else {
+                                        skipForegroundState.value = enabled
+                                    }
+                                }
+                            )
+                        }
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.NotificationsActive,
+                        title = stringResource(R.string.skip_notifying_app),
+                        enabled = autoFreezeState.value,
+                        trailing = {
+                            ClaySwitch(
+                                checked = skipNotifyingState.value,
+                                enabled = autoFreezeState.value,
+                                onCheckedChange = { enabled ->
+                                    val isGranted = NotificationManagerCompat.getEnabledListenerPackages(requireContext())
+                                        .contains(requireContext().packageName)
+                                    if (enabled && !isGranted) {
+                                        app.setAutoFreezeServiceEnabled(true)
+                                        startActivity(
+                                            Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                                                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                    } else {
+                                        skipNotifyingState.value = enabled
+                                    }
+                                }
+                            )
+                        }
+                    )
+                }
+            }
+
+            // Section 5: Shortcuts
+            item(key = "sec_shortcuts") {
+                ClaySectionTitle(text = stringResource(R.string.title_shortcuts))
+                ClayRaisedCard(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    ClayPreferenceRow(
+                        icon = Icons.AutoMirrored.Outlined.Shortcut,
+                        title = stringResource(R.string.action_add_pin_shortcut),
+                        onClick = ::addPinShortcut
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.AppShortcut,
+                        title = stringResource(R.string.dynamic_shortcut_action),
+                        summary = dynamicShortcutState.value.toEntry(
+                            HailData.DYNAMIC_SHORTCUT_ACTIONS, R.array.dynamic_shortcut_entries
+                        ),
+                        onClick = {
+                            val entries = resources.getStringArray(R.array.dynamic_shortcut_entries).toList()
+                            showChoiceDialog(
+                                titleId = R.string.dynamic_shortcut_action,
+                                values = HailData.DYNAMIC_SHORTCUT_ACTIONS,
+                                labels = entries,
+                                currentValue = dynamicShortcutState.value
+                            ) { chosen ->
+                                HShortcuts.removeAllDynamicShortcuts()
+                                HShortcuts.addDynamicShortcutAction(chosen)
+                                dynamicShortcutState.value = chosen
+                            }
+                        }
+                    )
+                    ClayCardDivider()
+                    ClayPreferenceRow(
+                        icon = Icons.Outlined.CleaningServices,
+                        title = stringResource(R.string.action_clear_dynamic_shortcuts),
+                        onClick = ::resetDynamicShortcuts
+                    )
+                }
+            }
         }
     }
 
@@ -392,7 +594,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
             checkingDialog.dismiss()
             if (!isAdded) return@launch
             val recLabel = report.recommendedMode.toEntry(HailData.WORKING_MODE_VALUES, R.array.working_mode_entries)
-            val body = buildString {
+            val copyTextBody = buildString {
                 report.items.forEach { item ->
                     val badge = if (item.ready) "✓" else "✗"
                     val state = getString(if (item.ready) R.string.env_status_ready else R.string.env_status_unavailable)
@@ -402,17 +604,200 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 }
                 append(getString(R.string.env_recommended_prefix)).append(" ").append(recLabel)
             }
-            MaterialAlertDialogBuilder(requireActivity())
-                .setTitle(R.string.title_env_check)
-                .setMessage(body)
-                .setNeutralButton(android.R.string.copy) { _, _ ->
-                    HUI.copyText(body)
-                    HUI.showToast(R.string.msg_text_copied, getString(R.string.title_env_check))
+
+            lateinit var dialog: androidx.appcompat.app.AlertDialog
+            val composeView = ComposeView(requireActivity()).apply {
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+                setContent {
+                    AppTheme {
+                        EnvironmentDiagnosticsClayCard(
+                            report = report,
+                            recommendedLabel = recLabel,
+                            onCopy = {
+                                HUI.copyText(copyTextBody)
+                                HUI.showToast(R.string.msg_text_copied, getString(R.string.title_env_check))
+                            },
+                            onConfirm = { dialog.dismiss() }
+                        )
+                    }
                 }
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
-                .findViewById<MaterialTextView>(android.R.id.message)
-                ?.setTextIsSelectable(true)
+            }
+            dialog = MaterialAlertDialogBuilder(requireActivity())
+                .setView(composeView)
+                .create()
+            dialog.window?.setBackgroundDrawable(ColorDrawable(AndroidColor.TRANSPARENT))
+            dialog.show()
+        }
+    }
+
+    @Composable
+    private fun EnvironmentDiagnosticsClayCard(
+        report: DiagnosticReport,
+        recommendedLabel: String,
+        onCopy: () -> Unit,
+        onConfirm: () -> Unit
+    ) {
+        val clay = LocalClayColors.current
+        val outerShape = RoundedCornerShape(26.dp)
+        val wellShape = RoundedCornerShape(16.dp)
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(12.dp, outerShape, ambientColor = clay.shadow, spotColor = clay.shadow)
+                .clip(outerShape)
+                .background(clay.surfaceRaised)
+                .border(1.dp, clay.border, outerShape)
+                .padding(horizontal = 20.dp, vertical = 20.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .shadow(4.dp, CircleShape, ambientColor = clay.shadow, spotColor = clay.shadow)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(clay.primaryBright, clay.primary, clay.primaryDark)
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.VerifiedUser,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = stringResource(R.string.title_env_check),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 18.sp),
+                    color = clay.textPrimary
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Recessed warm-stone cavity for the 6 diagnostic items
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(wellShape)
+                    .background(clay.surfaceRecessed)
+                    .border(1.dp, clay.border, wellShape)
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                report.items.forEachIndexed { idx, item ->
+                    if (idx > 0) {
+                        androidx.compose.material3.HorizontalDivider(
+                            color = clay.border.copy(alpha = 0.7f),
+                            thickness = 0.8.dp
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (item.ready) Icons.Outlined.Check else Icons.Outlined.Close,
+                            contentDescription = null,
+                            tint = if (item.ready) clay.primary else clay.textSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(item.labelRes),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                color = clay.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = stringResource(item.detailRes),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = clay.textSecondary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(
+                                if (item.ready) R.string.env_status_ready else R.string.env_status_unavailable
+                            ),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (item.ready) FontWeight.Bold else FontWeight.Medium
+                            ),
+                            color = if (item.ready) clay.primary else clay.textSecondary
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(clay.primaryContainer)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "${stringResource(R.string.env_recommended_prefix)} $recommendedLabel",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = clay.primary
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .shadow(2.dp, RoundedCornerShape(16.dp), ambientColor = clay.shadow, spotColor = clay.shadow)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(clay.surfaceRaised)
+                        .border(1.dp, clay.border, RoundedCornerShape(16.dp))
+                        .clickable(onClick = onCopy),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(android.R.string.copy),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = clay.textPrimary
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .shadow(3.dp, RoundedCornerShape(16.dp), ambientColor = clay.shadow, spotColor = clay.shadow)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            Brush.verticalGradient(colors = listOf(clay.primaryBright, clay.primary, clay.primaryDark))
+                        )
+                        .clickable(onClick = onConfirm),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(android.R.string.ok),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White
+                    )
+                }
+            }
         }
     }
 
@@ -424,82 +809,6 @@ class SettingsFragment : MainFragment(), MenuProvider {
     private fun launchRestoreConfig() {
         restoreConfigLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
     }
-
-    private fun LazyListScope.horizontalDivider() = item { HorizontalDivider() }
-
-    private fun LazyListScope.switchPreference(
-        rememberState: @Composable () -> MutableState<Boolean>,
-        onValueChange: (MutableState<Boolean>, Boolean) -> Boolean = { _, _ -> true },
-        @StringRes titleId: Int,
-        enabled: Boolean = true,
-        icon: ImageVector,
-    ) = item(key = titleId, contentType = "SwitchPreference") {
-        val state = rememberState()
-        SwitchPreference(
-            value = state.value,
-            onValueChange = { if (onValueChange(state, it)) state.value = it },
-            title = { Text(text = stringResource(titleId)) },
-            enabled = enabled,
-            icon = { Icon(imageVector = icon, contentDescription = null) })
-    }
-
-    private fun LazyListScope.switchPreference(
-        key: String,
-        defaultValue: Boolean,
-        onValueChange: (MutableState<Boolean>, Boolean) -> Boolean = { _, _ -> true },
-        @StringRes titleId: Int,
-        enabled: Boolean = true,
-        icon: ImageVector,
-    ) = switchPreference(
-        rememberState = { rememberPreferenceState(key, defaultValue) },
-        onValueChange = onValueChange,
-        titleId = titleId,
-        enabled = enabled,
-        icon = icon
-    )
-
-    private fun LazyListScope.listPreference(
-        key: String,
-        defaultValue: String,
-        onValueChange: (MutableState<String>, String) -> Boolean = { _, _ -> true },
-        values: List<String>,
-        @StringRes titleId: Int,
-        icon: ImageVector,
-        summary: @Composable (String) -> String,
-        type: ListPreferenceType = ListPreferenceType.DROPDOWN_MENU,
-        valueToText: (String) -> String
-    ) = item(key = key, contentType = "ListPreference") {
-        val state = rememberPreferenceState(key, defaultValue)
-        ListPreference(
-            value = state.value,
-            onValueChange = { if (onValueChange(state, it)) state.value = it },
-            values = values,
-            title = { Text(text = stringResource(titleId)) },
-            icon = { Icon(imageVector = icon, contentDescription = null) },
-            summary = { Text(text = summary(state.value)) },
-            type = type,
-            valueToText = { AnnotatedString(valueToText(it)) })
-    }
-
-    private fun LazyListScope.listPreference(
-        key: String,
-        defaultValue: String,
-        onValueChange: (MutableState<String>, String) -> Boolean = { _, _ -> true },
-        values: List<String>,
-        @ArrayRes entriesId: Int,
-        @StringRes titleId: Int,
-        icon: ImageVector,
-        type: ListPreferenceType = ListPreferenceType.DROPDOWN_MENU
-    ) = listPreference(
-        key = key,
-        defaultValue = defaultValue,
-        onValueChange = onValueChange,
-        values = values,
-        titleId = titleId,
-        icon = icon,
-        summary = { it.toEntry(values, entriesId) },
-        type = type,
-        valueToText = { it.toEntry(values, entriesId) })
 
     private fun String.toEntry(values: List<String>, @ArrayRes entriesId: Int): String {
         val entries = resources.getStringArray(entriesId)
@@ -590,10 +899,6 @@ class SettingsFragment : MainFragment(), MenuProvider {
             }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    /**
-     * Guards against switching working modes while apps remain frozen under an incompatible
-     * freeze mechanism (upstream #423). Returns true if switching can proceed immediately.
-     */
     private fun guardModeSwitchIfNeeded(
         rememberState: MutableState<String>,
         targetMode: String,
@@ -812,6 +1117,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_settings, menu)
+        activity.refreshToolbarTray()
     }
 
     override fun onPrepareMenu(menu: Menu) {
@@ -821,6 +1127,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
             )
         ) menu.findItem(R.id.action_terminal).isVisible = true
         else if (HPolicy.isDeviceOwnerActive) menu.findItem(R.id.action_remove_owner).isVisible = true
+        activity.refreshToolbarTray()
     }
 
     private fun showTerminalDialog() {

@@ -1,0 +1,238 @@
+{
+  "project": "67dd4a6460524534ac442d7e0fa8fdd0",
+  "revision": 1,
+  "designTokens": {
+    "canvas": "#F4F0E8",
+    "surfaceRaised": "#FCFBF7",
+    "surfaceRecessed": "#E6DFD2",
+    "surfaceFrozen": "#EAE4D9",
+    "borderSubtle": "#DDD5C7",
+    "highlightTop": "#FFFFFF",
+    "shadowSoft": "#C9C0B1",
+    "primary": "#2B6D7C",
+    "primaryDark": "#1F5360",
+    "primaryContainer": "#DCE7EA",
+    "accentPin": "#D86A42",
+    "accentWhitelist": "#A67C46",
+    "textPrimary": "#26221E",
+    "textSecondary": "#787168",
+    "error": "#BA3B2A",
+    "motion.quick": 140,
+    "motion.normal": 240,
+    "motion.dialog": 280
+  },
+  "motion": {
+    "version": 1,
+    "initial": "home_default",
+    "states": [
+      {
+        "id": "home_default",
+        "name": "首页默认",
+        "board": "home",
+        "overrides": {}
+      },
+      {
+        "id": "home_frozen_pulse",
+        "name": "首页一键冻结按压反馈",
+        "board": "home",
+        "overrides": {
+          "home-fab-freeze": {
+            "scale": 0.92
+          }
+        }
+      },
+      {
+        "id": "apps_default",
+        "name": "应用列表",
+        "board": "apps",
+        "overrides": {}
+      },
+      {
+        "id": "settings_default",
+        "name": "设置主页",
+        "board": "settings",
+        "overrides": {
+          "diag-scrim": {
+            "opacity": 0
+          },
+          "diag-dialog": {
+            "scale": 0.92,
+            "opacity": 0,
+            "translateY": 18
+          }
+        }
+      },
+      {
+        "id": "settings_diag",
+        "name": "环境与权限诊断弹窗",
+        "board": "settings",
+        "overrides": {
+          "diag-scrim": {
+            "opacity": 1
+          },
+          "diag-dialog": {
+            "scale": 1,
+            "opacity": 1,
+            "translateY": 0
+          }
+        }
+      },
+      {
+        "id": "about_default",
+        "name": "关于页",
+        "board": "about",
+        "overrides": {}
+      }
+    ],
+    "transitions": [
+      {
+        "id": "home-to-apps",
+        "name": "首页切应用页",
+        "from": "home_default",
+        "to": "apps_default",
+        "trigger": "click",
+        "node": "home-tab-apps",
+        "duration": 240,
+        "easing": "outCubic",
+        "pageEffect": "fade"
+      },
+      {
+        "id": "home-to-settings",
+        "name": "首页切设置页",
+        "from": "home_default",
+        "to": "settings_default",
+        "trigger": "click",
+        "node": "home-tab-settings",
+        "duration": 240,
+        "easing": "outCubic",
+        "pageEffect": "fade"
+      },
+      {
+        "id": "home-to-about",
+        "name": "首页切关于页",
+        "from": "home_default",
+        "to": "about_default",
+        "trigger": "click",
+        "node": "home-tab-about",
+        "duration": 240,
+        "easing": "outCubic",
+        "pageEffect": "fade"
+      },
+      {
+        "id": "home-fab-tap",
+        "name": "居中雪花键按压",
+        "from": "home_default",
+        "to": "home_frozen_pulse",
+        "trigger": "click",
+        "node": "home-fab-freeze",
+        "duration": 140,
+        "easing": "outQuad"
+      },
+      {
+        "id": "home-fab-release",
+        "name": "居中雪花键回弹",
+        "from": "home_frozen_pulse",
+        "to": "home_default",
+        "trigger": "click",
+        "node": "home-fab-freeze",
+        "duration": 140,
+        "easing": "spring"
+      },
+      {
+        "id": "apps-to-home",
+        "name": "应用页返首页",
+        "from": "apps_default",
+        "to": "home_default",
+        "trigger": "click",
+        "node": "apps-tab-home",
+        "duration": 240,
+        "easing": "outCubic",
+        "pageEffect": "fade"
+      },
+      {
+        "id": "apps-to-settings",
+        "name": "应用页切设置页",
+        "from": "apps_default",
+        "to": "settings_default",
+        "trigger": "click",
+        "node": "apps-tab-settings",
+        "duration": 240,
+        "easing": "outCubic",
+        "pageEffect": "fade"
+      },
+      {
+        "id": "settings-open-diag",
+        "name": "打开环境诊断弹窗",
+        "from": "settings_default",
+        "to": "settings_diag",
+        "trigger": "click",
+        "node": "settings-open-diag",
+        "duration": 280,
+        "easing": "outCubic"
+      },
+      {
+        "id": "diag-close-ok",
+        "name": "确定关闭诊断弹窗",
+        "from": "settings_diag",
+        "to": "settings_default",
+        "trigger": "click",
+        "node": "diag-btn-ok",
+        "duration": 140,
+        "easing": "outCubic"
+      },
+      {
+        "id": "diag-close-scrim",
+        "name": "点击遮罩关闭诊断弹窗",
+        "from": "settings_diag",
+        "to": "settings_default",
+        "trigger": "click",
+        "node": "diag-scrim",
+        "duration": 140,
+        "easing": "outCubic"
+      },
+      {
+        "id": "diag-close-back",
+        "name": "系统返回关闭诊断弹窗",
+        "from": "settings_diag",
+        "to": "settings_default",
+        "trigger": "back",
+        "duration": 140,
+        "easing": "outCubic"
+      },
+      {
+        "id": "settings-to-home",
+        "name": "设置页返首页",
+        "from": "settings_default",
+        "to": "home_default",
+        "trigger": "click",
+        "node": "settings-tab-home",
+        "duration": 240,
+        "easing": "outCubic",
+        "pageEffect": "fade"
+      },
+      {
+        "id": "settings-to-about",
+        "name": "设置页切关于页",
+        "from": "settings_default",
+        "to": "about_default",
+        "trigger": "click",
+        "node": "settings-tab-about",
+        "duration": 240,
+        "easing": "outCubic",
+        "pageEffect": "fade"
+      },
+      {
+        "id": "about-to-home",
+        "name": "关于页返首页",
+        "from": "about_default",
+        "to": "home_default",
+        "trigger": "click",
+        "node": "about-tab-home",
+        "duration": 240,
+        "easing": "outCubic",
+        "pageEffect": "fade"
+      }
+    ]
+  },
+  "boundary": "Web prototype is not native Android acceptance. Business logic stays in application state."
+}

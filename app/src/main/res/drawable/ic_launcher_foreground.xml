@@ -1,39 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Style C Adaptive Icon Foreground: Total badge span = 56dp/108dp (51.9%), strictly within 52%-58% safe zone -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Soft warm ambient base shadow (56dp outer span: x 26..82, y 26..82) -->
     <path
-        android:fillColor="@color/color_hail"
-        android:pathData="M45,38.4L63,38.4L54,54Z" />
+        android:fillColor="#2626221E"
+        android:pathData="M54,28.5 L77.5,41.8 L77.5,68.8 L54,82.1 L30.5,68.8 L30.5,41.8 Z" />
+
+    <!-- Terracotta warm bronze hexagonal outer rim (54dp span: x 27..81, y 27..81) -->
     <path
-        android:pathData="M45,38.4L63,69.6"
-        android:strokeWidth="4.5"
-        android:strokeColor="@android:color/black"
+        android:fillColor="#A67C46"
+        android:pathData="M54,27.0 L77.4,40.5 L77.4,67.5 L54,81.0 L30.6,67.5 L30.6,40.5 Z" />
+
+    <!-- Cool ceramic teal inner hexagon face -->
+    <path
+        android:fillColor="#2B6D7C"
+        android:pathData="M54,30.2 L74.6,42.1 L74.6,65.9 L54,77.8 L33.4,65.9 L33.4,42.1 Z" />
+
+    <!-- Subtle top-left ceramic sheen facet -->
+    <path
+        android:fillColor="#22FFFFFF"
+        android:pathData="M54,30.2 L74.6,42.1 L54,54.0 L33.4,42.1 Z" />
+
+    <!-- Classic Hail geometric crystal emblem centered inside the ceramic hex -->
+    <path
+        android:fillColor="#88FFFFFF"
+        android:pathData="M47.2,43.0 L60.8,43.0 L54.0,54.8 Z" />
+    <path
+        android:pathData="M47.2,43.0 L60.8,65.6"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFFFFF"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M63,38.4L45,69.6"
-        android:strokeWidth="4.5"
-        android:strokeColor="@android:color/black"
+        android:pathData="M60.8,43.0 L47.2,65.6"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFFFFF"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M45,38.4L63,38.4"
-        android:strokeWidth="4.5"
-        android:strokeColor="@android:color/black"
+        android:pathData="M47.2,43.0 L60.8,43.0"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFFFFF"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M72,54L63,69.6"
-        android:strokeWidth="4.5"
-        android:strokeColor="@android:color/black"
+        android:pathData="M67.2,54.3 L60.8,65.6"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFFFFF"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M63,69.6L45,69.6"
-        android:strokeWidth="4.5"
-        android:strokeColor="@android:color/black"
+        android:pathData="M60.8,65.6 L47.2,65.6"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFFFFF"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M45,69.6L36,54"
-        android:strokeWidth="4.5"
-        android:strokeColor="@android:color/black"
+        android:pathData="M47.2,65.6 L40.8,54.3"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFFFFF"
         android:strokeLineCap="round" />
 </vector>

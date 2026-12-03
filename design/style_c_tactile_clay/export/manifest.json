@@ -1,0 +1,616 @@
+{
+  "project": "67dd4a6460524534ac442d7e0fa8fdd0",
+  "revision": 1,
+  "source_sha256": "14be94690a3094c6d98b2d11b96fcee2c313f85d9374e4ca0103e0e528aefa1b",
+  "scale": 1.0,
+  "files": [
+    {
+      "board": "home",
+      "format": "png",
+      "file": "home.png",
+      "bytes": 46202,
+      "sha256": "22df794c4169e4a08b2b702dd36fe3b8e83aec6abc9c392180e554dacaa4fd37",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\home.png",
+        "format": "png",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "home",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": false
+      }
+    },
+    {
+      "board": "home",
+      "format": "svg",
+      "file": "home.svg",
+      "bytes": 335158,
+      "sha256": "3c6e2f099d4196d5ed68672eb9e8285d4a22e2b213e6f491edd1b8fc4a121a3e",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\home.svg",
+        "format": "svg",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "home",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": true
+      }
+    },
+    {
+      "board": "apps",
+      "format": "png",
+      "file": "apps.png",
+      "bytes": 57858,
+      "sha256": "25121c0559754f98c179867e1e18e38c1e436ca85dc59b7b74ba9f4563035664",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\apps.png",
+        "format": "png",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "apps",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": false
+      }
+    },
+    {
+      "board": "apps",
+      "format": "svg",
+      "file": "apps.svg",
+      "bytes": 373701,
+      "sha256": "d77eb6487111512a7ca9631f2de136ab90d8d62227cf50a31cc3e2e533843629",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\apps.svg",
+        "format": "svg",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "apps",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": true
+      }
+    },
+    {
+      "board": "settings",
+      "format": "png",
+      "file": "settings.png",
+      "bytes": 51497,
+      "sha256": "0dab57f1fc09dac154bfc62da8ce56b2b50a6c8df1cb2ff499913c08999f4d9f",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\settings.png",
+        "format": "png",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "settings",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": false
+      }
+    },
+    {
+      "board": "settings",
+      "format": "svg",
+      "file": "settings.svg",
+      "bytes": 463817,
+      "sha256": "1be97c69c1b43a252ba670a1942223caaeac291ac57d7659ee3ac339de3318e3",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\settings.svg",
+        "format": "svg",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "settings",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": true
+      }
+    },
+    {
+      "board": "about",
+      "format": "png",
+      "file": "about.png",
+      "bytes": 42098,
+      "sha256": "b1dfd0e01956c4609b04f61b223c0ebcfb764b614efdd90a705b2d8dcc775079",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\about.png",
+        "format": "png",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "about",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": false
+      }
+    },
+    {
+      "board": "about",
+      "format": "svg",
+      "file": "about.svg",
+      "bytes": 227082,
+      "sha256": "44b4e192af38f626bb5e5fc51ae21ff5d575b1e792752f2c4972161e7963787f",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\about.svg",
+        "format": "svg",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "about",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": true
+      }
+    },
+    {
+      "board": "widget_2x1",
+      "format": "png",
+      "file": "widget_2x1.png",
+      "bytes": 8025,
+      "sha256": "2fa1aa8c9d9f8f203d8f44101a86a5a5b594c1b628b4d62c4880ad396ccebd6e",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\widget_2x1.png",
+        "format": "png",
+        "width": 220,
+        "height": 104,
+        "scale": 1.0,
+        "board": "widget_2x1",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": false
+      }
+    },
+    {
+      "board": "widget_2x1",
+      "format": "svg",
+      "file": "widget_2x1.svg",
+      "bytes": 29913,
+      "sha256": "7c950720b38179fc8d6162d56d06f503a2d2875bc506a7f771809dab4241cf2f",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\widget_2x1.svg",
+        "format": "svg",
+        "width": 220,
+        "height": 104,
+        "scale": 1.0,
+        "board": "widget_2x1",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": true
+      }
+    },
+    {
+      "board": "widget_1x1",
+      "format": "png",
+      "file": "widget_1x1.png",
+      "bytes": 5186,
+      "sha256": "027a716c25dd8184d85ee49a32cc3698458d9bd9fc7ba8e2151dd4f5fa4f24cd",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\widget_1x1.png",
+        "format": "png",
+        "width": 104,
+        "height": 104,
+        "scale": 1.0,
+        "board": "widget_1x1",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": false
+      }
+    },
+    {
+      "board": "widget_1x1",
+      "format": "svg",
+      "file": "widget_1x1.svg",
+      "bytes": 12164,
+      "sha256": "82943a04d4c1abd1eb5df2f93d677f13f26307a69cb6f3510d25e52527353f72",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\widget_1x1.svg",
+        "format": "svg",
+        "width": 104,
+        "height": 104,
+        "scale": 1.0,
+        "board": "widget_1x1",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": true
+      }
+    },
+    {
+      "state": "home_default",
+      "format": "png",
+      "file": "state-home_default.png",
+      "bytes": 46202,
+      "sha256": "22df794c4169e4a08b2b702dd36fe3b8e83aec6abc9c392180e554dacaa4fd37",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\state-home_default.png",
+        "format": "png",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "home",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": false
+      }
+    },
+    {
+      "state": "home_default",
+      "format": "svg",
+      "file": "state-home_default.svg",
+      "bytes": 335158,
+      "sha256": "3c6e2f099d4196d5ed68672eb9e8285d4a22e2b213e6f491edd1b8fc4a121a3e",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\state-home_default.svg",
+        "format": "svg",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "home",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": true
+      }
+    },
+    {
+      "state": "home_frozen_pulse",
+      "format": "png",
+      "file": "state-home_frozen_pulse.png",
+      "bytes": 46013,
+      "sha256": "c34217f0f513f2eb7da282e3368ee830bfce4a52df15e17897ef08a5bae88427",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\state-home_frozen_pulse.png",
+        "format": "png",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "home",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": false
+      }
+    },
+    {
+      "state": "home_frozen_pulse",
+      "format": "svg",
+      "file": "state-home_frozen_pulse.svg",
+      "bytes": 335340,
+      "sha256": "40183eac9369d62475e3e7be96be555c2e469afeb7734bab0105949832449c46",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\state-home_frozen_pulse.svg",
+        "format": "svg",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "home",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": true
+      }
+    },
+    {
+      "state": "apps_default",
+      "format": "png",
+      "file": "state-apps_default.png",
+      "bytes": 57858,
+      "sha256": "25121c0559754f98c179867e1e18e38c1e436ca85dc59b7b74ba9f4563035664",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\state-apps_default.png",
+        "format": "png",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "apps",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": false
+      }
+    },
+    {
+      "state": "apps_default",
+      "format": "svg",
+      "file": "state-apps_default.svg",
+      "bytes": 373701,
+      "sha256": "d77eb6487111512a7ca9631f2de136ab90d8d62227cf50a31cc3e2e533843629",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\state-apps_default.svg",
+        "format": "svg",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "apps",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": true
+      }
+    },
+    {
+      "state": "settings_default",
+      "format": "png",
+      "file": "state-settings_default.png",
+      "bytes": 48708,
+      "sha256": "c316c59f938eca2841528628a1d7f1075e1c5e50f4d6020525612c7d3edd9dae",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\state-settings_default.png",
+        "format": "png",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "settings",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": false
+      }
+    },
+    {
+      "state": "settings_default",
+      "format": "svg",
+      "file": "state-settings_default.svg",
+      "bytes": 308216,
+      "sha256": "bc01e1f7b98bb72d8dda5edf3247773faaf9b879e5250d6189825f616dd5b395",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\state-settings_default.svg",
+        "format": "svg",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "settings",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": true
+      }
+    },
+    {
+      "state": "settings_diag",
+      "format": "png",
+      "file": "state-settings_diag.png",
+      "bytes": 51497,
+      "sha256": "0dab57f1fc09dac154bfc62da8ce56b2b50a6c8df1cb2ff499913c08999f4d9f",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\state-settings_diag.png",
+        "format": "png",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "settings",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": false
+      }
+    },
+    {
+      "state": "settings_diag",
+      "format": "svg",
+      "file": "state-settings_diag.svg",
+      "bytes": 463817,
+      "sha256": "1be97c69c1b43a252ba670a1942223caaeac291ac57d7659ee3ac339de3318e3",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\state-settings_diag.svg",
+        "format": "svg",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "settings",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": true
+      }
+    },
+    {
+      "state": "about_default",
+      "format": "png",
+      "file": "state-about_default.png",
+      "bytes": 42098,
+      "sha256": "b1dfd0e01956c4609b04f61b223c0ebcfb764b614efdd90a705b2d8dcc775079",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\state-about_default.png",
+        "format": "png",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "about",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": false
+      }
+    },
+    {
+      "state": "about_default",
+      "format": "svg",
+      "file": "state-about_default.svg",
+      "bytes": 227082,
+      "sha256": "44b4e192af38f626bb5e5fc51ae21ff5d575b1e792752f2c4972161e7963787f",
+      "render": {
+        "path": "D:\\浩科软件优化\\雹_Hail\\源码\\design\\style_c_tactile_clay\\export\\state-about_default.svg",
+        "format": "svg",
+        "width": 360,
+        "height": 640,
+        "scale": 1.0,
+        "board": "about",
+        "font": {
+          "family": "Noto Sans SC",
+          "path": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-VF.ttf",
+          "license": "SIL OFL 1.1; commercial use allowed",
+          "licensePath": "C:\\Users\\Administrator\\.claude\\skills\\ui-design-prompts\\assets\\local-design\\NotoSansSC-OFL.txt"
+        },
+        "textAsPaths": true
+      }
+    },
+    {
+      "file": "prototype.html",
+      "format": "prototype",
+      "bytes": 1335,
+      "sha256": "31790d68849650d212616727326a75a6f42d925c3822d3e09cdeb371b11b3ff7"
+    },
+    {
+      "file": "prototype-data.js",
+      "format": "prototype",
+      "bytes": 126510,
+      "sha256": "7e7ad85ccfae673d4f38f6db65c2fd0b11fa0f35701c60909f103d6147a03673"
+    },
+    {
+      "file": "prototype-app.js",
+      "format": "prototype",
+      "bytes": 839,
+      "sha256": "229594a97d9824fb4461bb61890a00287736ce89b91f1940128c8e4971f1edee"
+    },
+    {
+      "file": "motion-runtime.js",
+      "format": "prototype",
+      "bytes": 12589,
+      "sha256": "0766e401a89976844601f247af5af611970e3489018441a27d342fb6bb284d69"
+    },
+    {
+      "file": "anime.js",
+      "format": "prototype",
+      "bytes": 118043,
+      "sha256": "8d5b3a58a1f64023a04a4cedeef135a2263b18da04b35177ac13438a0bad033b"
+    },
+    {
+      "file": "xstate.js",
+      "format": "prototype",
+      "bytes": 47486,
+      "sha256": "0c0886f61d9ba134d096ef0aa5b6b0baaff1c3e2cca934f4ff253109826310fb"
+    },
+    {
+      "file": "prototype.css",
+      "format": "prototype",
+      "bytes": 823,
+      "sha256": "576d3b8e73a6c8a3bba2c573aa6422b91808a503420a96b8320e9eaf02cba0e9"
+    },
+    {
+      "file": "NotoSansSC-VF.ttf",
+      "format": "prototype",
+      "bytes": 17773244,
+      "sha256": "763146584cf0710223441356b4395e279021b0806c196614377a7a0174ae074a"
+    },
+    {
+      "file": "NotoSansSC-OFL.txt",
+      "format": "prototype",
+      "bytes": 4388,
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
+    },
+    {
+      "file": "animejs-LICENSE.txt",
+      "format": "prototype",
+      "bytes": 1075,
+      "sha256": "3f3e835a9952cfc2a6ca836fb95b3257c981f24fa3ef51249055acb09931897b"
+    },
+    {
+      "file": "xstate-LICENSE.txt",
+      "format": "prototype",
+      "bytes": 1083,
+      "sha256": "542d926d7bbb099785e322d1d5574c539d51942e52ec8adce2be4629ba81fc7f"
+    },
+    {
+      "file": "motion-spec.json",
+      "format": "prototype",
+      "bytes": 6391,
+      "sha256": "062701d5ecbac88987dd5fd0550b770b317e0ec030d828dfd6866dbbbae0b8e7"
+    },
+    {
+      "file": "MotionTokens.kt",
+      "format": "kotlin",
+      "bytes": 1489,
+      "sha256": "04893f8bfbe94b8db14c6792f10d5435755cfa4804a5870a8df3033af1bcc790"
+    }
+  ],
+  "handoff": "handoff.json",
+  "note": "SVG/PNG 是实际渲染；可编辑源是 .haoke-ui.json。目标程序仍需独立运行验证。"
+}

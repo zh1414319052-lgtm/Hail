@@ -1,0 +1,44 @@
+{
+  "home": {
+    "path": "C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\fe9628bf-4974-4c84-812d-6975c640ab29\\hail_style_c_tactile_clay_ui_1796293201208.jpg",
+    "sha256": "e579abce81a069f1f0cdcd66ca71c919a7db8df830be7878885a17b892903e13",
+    "width": 768,
+    "height": 1376,
+    "style": "Style C - Warm Tactile Clay"
+  },
+  "apps": {
+    "path": "C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\fe9628bf-4974-4c84-812d-6975c640ab29\\hail_apps_style_c_tactile_clay_ui_v3_1796294490651.jpg",
+    "sha256": "2e16d61de9a8c997ed71f8f3012c1d498b07b3621f28c67a2878bda00d65b2bb",
+    "width": 768,
+    "height": 1376,
+    "style": "Style C - Warm Tactile Clay"
+  },
+  "settings": {
+    "path": "C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\fe9628bf-4974-4c84-812d-6975c640ab29\\hail_style_c_settings_ui_v3_1796294499859.jpg",
+    "sha256": "786fe2bad512ed2d6254993eb40cb83180b9b57d0c3401477357d28d03fccfb2",
+    "width": 768,
+    "height": 1376,
+    "style": "Style C - Warm Tactile Clay"
+  },
+  "about": {
+    "path": "C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\fe9628bf-4974-4c84-812d-6975c640ab29\\hail_about_style_c_tactile_clay_ui_v3_1796294488980.jpg",
+    "sha256": "cb45385bd4a88b2100ca437d6ceb0afcf510d302e36f7840155bb6418ff2757e",
+    "width": 768,
+    "height": 1376,
+    "style": "Style C - Warm Tactile Clay"
+  },
+  "dialog_env_diag": {
+    "path": "C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\fe9628bf-4974-4c84-812d-6975c640ab29\\hail_style_c_diagnostic_dialog_v2_1796294461360.jpg",
+    "sha256": "5b242952ca0d1af5aacff99dd48154f26cdd1973ab3b6d21c39247a623835ed3",
+    "width": 768,
+    "height": 1376,
+    "style": "Style C - Warm Tactile Clay"
+  },
+  "widgets_and_icon": {
+    "path": "C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\fe9628bf-4974-4c84-812d-6975c640ab29\\hail_style_c_widgets_and_icon_homescreen_final_1796294485791.jpg",
+    "sha256": "66bf2bad9ccd6a843788e6174261400d8ed5d6367a4ed455a3758dc5eb52f3f2",
+    "width": 768,
+    "height": 1376,
+    "style": "Style C - Warm Tactile Clay"
+  }
+}

@@ -30,7 +30,7 @@ class HailApp : Application() {
         app = this
         AppLocaleHelper.applyToContextResources(this)
         // DirtyDataUpdater.update(app)
-        if (!HTarget.S) setAppTheme(HailData.appTheme)
+        setAppTheme(HailData.appTheme)
         if (HailData.workingMode.startsWith(HailData.DHIZUKU)) HDhizuku.init()
     }
 
@@ -79,14 +79,7 @@ class HailApp : Application() {
     }
 
     fun setAppTheme(theme: String) {
-        if (HTarget.S) getSystemService<UiModeManager>()!!.setApplicationNightMode(
-            when (theme) {
-                HailData.THEME_LIGHT -> UiModeManager.MODE_NIGHT_NO
-                HailData.THEME_DARK -> UiModeManager.MODE_NIGHT_YES
-                else -> UiModeManager.MODE_NIGHT_AUTO
-            }
-        )
-        else AppCompatDelegate.setDefaultNightMode(
+        AppCompatDelegate.setDefaultNightMode(
             when (theme) {
                 HailData.THEME_LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
                 HailData.THEME_DARK -> AppCompatDelegate.MODE_NIGHT_YES

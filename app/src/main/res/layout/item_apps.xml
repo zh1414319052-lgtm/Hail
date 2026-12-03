@@ -1,46 +1,97 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Style C 2.5D Raised Ivory App Selection Card -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              xmlns:tools="http://schemas.android.com/tools"
-              android:background="?selectableItemBackground"
-              android:gravity="center_vertical">
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/app_card_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="2dp"
+    android:layout_marginVertical="5dp"
+    android:gravity="center_vertical"
+    android:minHeight="68dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="10dp">
 
     <ImageView
-            android:id="@+id/app_icon"
-            android:layout_width="@dimen/app_icon_size"
-            android:layout_height="@dimen/app_icon_size"
-            android:contentDescription="@null"
-            android:padding="@dimen/padding_small"
-            tools:src="@mipmap/ic_launcher"/>
+        android:id="@+id/app_icon"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:contentDescription="@null"
+        android:padding="2dp"
+        android:scaleType="fitCenter"
+        tools:src="@mipmap/ic_launcher" />
 
     <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
         <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/app_name"
-                android:layout_width="wrap_content"
+            android:id="@+id/app_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/clay_text_primary"
+            android:textSize="15sp"
+            tools:text="@string/app_name" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/app_desc"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                tools:text="@string/app_name"/>
+                android:textColor="@color/clay_text_secondary"
+                android:textSize="12sp"
+                tools:text="com.aistra.hail" />
 
-        <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/app_desc"
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/app_state_tag"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-                tools:text="com.aistra.hail"/>
+                android:layout_marginStart="6dp"
+                android:maxLines="1"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="1dp"
+                android:textSize="11sp"
+                android:visibility="gone"
+                tools:text="已冻结" />
+        </LinearLayout>
     </LinearLayout>
 
+    <!-- Tactile 2.5D ceramic check toggle box -->
+    <FrameLayout
+        android:id="@+id/clay_check_box"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginEnd="4dp">
+
+        <ImageView
+            android:id="@+id/clay_check_mark"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_clay_check"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- Hidden semantic CompoundButton to keep existing checked-change contract intact -->
     <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/app_star"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"/>
+        android:id="@+id/app_star"
+        android:layout_width="1dp"
+        android:layout_height="1dp"
+        android:visibility="gone" />
 </LinearLayout>

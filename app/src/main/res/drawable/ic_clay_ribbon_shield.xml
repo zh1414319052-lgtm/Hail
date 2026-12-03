@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Style C Top-Right Ribbon Badge: Whitelisted (Warm Bronze Shield) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp"
+    android:height="28dp"
+    android:viewportWidth="22"
+    android:viewportHeight="28">
+    <path
+        android:fillColor="@color/clay_accent_whitelist"
+        android:pathData="M2,0 L20,0 C21.1,0 22,0.9 22,2 L22,26.2 C22,27.2 20.9,27.8 20.1,27.2 L11,21.5 L1.9,27.2 C1.1,27.8 0,27.2 0,26.2 L0,2 C0,0.9 0.9,0 2,0 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M11,5.2 L6,7.4 L6,11.2 C6,14.5 8.1,17.4 11,18.4 C13.9,17.4 16,14.5 16,11.2 L16,7.4 L11,5.2 Z M11,16.8 C8.9,16 7.5,13.7 7.5,11.2 L7.5,8.4 L11,6.8 L14.5,8.4 L14.5,11.2 C14.5,13.7 13.1,16 11,16.8 Z" />
+</vector>

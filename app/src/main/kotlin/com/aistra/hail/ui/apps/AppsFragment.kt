@@ -8,6 +8,7 @@ import android.widget.CompoundButton
 import android.widget.EditText
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.appcompat.widget.SearchView
+import androidx.core.content.ContextCompat
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
@@ -24,6 +25,7 @@ import com.aistra.hail.app.CriticalPackageKind
 import com.aistra.hail.app.HailData
 import com.aistra.hail.databinding.FragmentAppsBinding
 import com.aistra.hail.extensions.*
+import com.aistra.hail.ui.clay.ClayStyle
 import com.aistra.hail.ui.main.MainFragment
 import com.aistra.hail.utils.HFiles
 import com.aistra.hail.utils.HPackages
@@ -48,7 +50,6 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
     private var currentSearchView: SearchView? = null
     private var selectedTargetTagId: Int = 0
 
-    // Prevent the same data from being filtered twice in `onCreateView`
     private var lastAppsHash: Int = 0
     private lateinit var lastQuery: String
     private val isAppsChanged get() = model.apps.value.hashCode() != lastAppsHash
@@ -97,13 +98,21 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
             onItemClickListener = this@AppsFragment
             onItemCheckedChangeListener = this@AppsFragment
         }
-        binding.chipTargetTag.setOnClickListener { showTargetTagPicker() }
+        binding.targetTagBar.background = ClayStyle.recessedDrawable(requireContext(), cornerDp = 16f)
+        binding.chipTargetTag.apply {
+            background = ClayStyle.raisedDrawable(requireContext(), cornerDp = 14f, elevationDp = 2f)
+            typeface = ClayStyle.typeface(requireContext(), 600)
+            ClayStyle.attachTactilePress(this, 0.94f)
+            setOnClickListener { showTargetTagPicker() }
+        }
+        binding.appsCheckedCount.typeface = ClayStyle.typeface(requireContext(), 600)
         binding.refresh.apply {
+            setColorSchemeColors(ContextCompat.getColor(requireContext(), R.color.clay_primary))
+            setProgressBackgroundColorSchemeColor(ContextCompat.getColor(requireContext(), R.color.clay_surface_raised))
             setOnRefreshListener { updateAppList() }
             applyDefaultInsetter { marginRelative(isRtl, start = !isLandscape, end = true) }
         }
         binding.recyclerView.apply {
-            activity.appbar.setLiftOnScrollTargetView(this)
             layoutManager = GridLayoutManager(activity, resources.getInteger(R.integer.apps_span))
             adapter = appsAdapter
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
@@ -114,7 +123,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
                     }
                 }
             })
-            applyDefaultInsetter { paddingRelative(isRtl, bottom = isLandscape) }
+            applyDefaultInsetter { paddingRelative(isRtl, bottom = true) }
             registerForContextMenu(this)
         }
 
@@ -145,6 +154,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
     override fun onResume() {
         super.onResume()
         updateTargetTagBar()
+        activity.refreshToolbarTray()
     }
 
     private fun updateTargetTagBar() {
@@ -152,8 +162,17 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
         val current = tags.find { it.second == selectedTargetTagId } ?: tags.first().also {
             selectedTargetTagId = it.second
         }
-        binding.targetTagBar.isVisible = tags.size > 1
-        binding.chipTargetTag.text = HailData.getDisplayTagName(current, requireContext())
+        val showPickerArrow = tags.size > 1
+        binding.labelTargetTag.isVisible = true
+        binding.chipTargetTag.isVisible = true
+        binding.chipTargetTag.isEnabled = showPickerArrow
+        binding.chipTargetTag.text = if (showPickerArrow) {
+            "${HailData.getDisplayTagName(current, requireContext())} ▾"
+        } else {
+            HailData.getDisplayTagName(current, requireContext())
+        }
+        binding.appsCheckedCount.text = getString(R.string.apps_checked_count, HailData.checkedList.size)
+        binding.targetTagBar.isVisible = true
     }
 
     private fun showTargetTagPicker() {
@@ -275,6 +294,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
                     .setPositiveButton(R.string.action_add_anyway) { _, _ ->
                         HailData.addCheckedApp(packageName, selectedTargetTagId)
                         buttonView.isChecked = HailData.isChecked(packageName)
+                        updateTargetTagBar()
                         FreezeWidgetProvider.requestUpdateAll(app)
                         if (HailData.filterUncheckedOnly) updateDisplayAppList()
                     }
@@ -289,6 +309,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
             HailData.removeCheckedApp(packageName)
         }
         buttonView.isChecked = HailData.isChecked(packageName)
+        updateTargetTagBar()
         FreezeWidgetProvider.requestUpdateAll(app)
         if (HailData.filterUncheckedOnly) updateDisplayAppList()
     }
@@ -313,6 +334,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
                 return true
             }
         })
+        activity.refreshToolbarTray()
     }
 
     override fun onPrepareMenu(menu: Menu) {

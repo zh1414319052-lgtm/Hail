@@ -1,4 +1,3 @@
 <resources>
-
-    <style name="Theme.Hail" parent="Theme.Base"/>
+    <!-- Inherit the unified Style C Warm Tactile Clay theme on Android 12+ instead of DynamicColors override -->
 </resources>

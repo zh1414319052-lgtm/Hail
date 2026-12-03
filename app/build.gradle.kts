@@ -23,8 +23,8 @@ android {
         applicationId = "com.aistra.hail"
         minSdk = 23
         targetSdk = 36
-        versionCode = 37
-        versionName = "1.11.0-haoke.2"
+        versionCode = 38
+        versionName = "1.11.0-haoke.3"
     }
 
     buildTypes {

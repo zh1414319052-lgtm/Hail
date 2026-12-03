@@ -4,10 +4,10 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.annotation.StringRes
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -16,23 +16,23 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.*
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.aistra.hail.HailApp.Companion.app
 import com.aistra.hail.R
 import com.aistra.hail.app.HailData
 import com.aistra.hail.ui.main.MainFragment
-import com.aistra.hail.ui.theme.AppTheme
+import com.aistra.hail.ui.theme.*
 import com.aistra.hail.utils.AppLocaleHelper
 import com.aistra.hail.utils.HPackages
 import com.aistra.hail.utils.HUI
@@ -55,12 +55,18 @@ class AboutFragment : MainFragment() {
             }
         }
 
+    override fun onResume() {
+        super.onResume()
+        activity.refreshToolbarTray()
+    }
+
     @Preview(showBackground = true)
     @Composable
     fun PreviewAboutScreen() = AppTheme { AboutScreen(System.currentTimeMillis()) }
 
     @Composable
     private fun AboutScreen(installTime: Long) {
+        val clay = LocalClayColors.current
         var openLicenseDialog by remember { mutableStateOf(false) }
         if (openLicenseDialog) LicenseDialog { openLicenseDialog = false }
         val dateText = remember(installTime) {
@@ -68,137 +74,199 @@ class AboutFragment : MainFragment() {
                 .format(installTime)
         }
         Column(
-            modifier = Modifier.verticalScroll(state = rememberScrollState())
+            modifier = Modifier
+                .fillMaxSize()
+                .background(clay.canvas)
+                .verticalScroll(state = rememberScrollState())
+                .padding(horizontal = 16.dp)
         ) {
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
-            Card(
-                onClick = { HUI.openLink(HailData.URL_WHY_FREE_SOFTWARE) },
-                modifier = Modifier.defaultMinSize(minHeight = dimensionResource(R.dimen.header_height))
-                    .fillMaxWidth()
-                    .padding(horizontal = dimensionResource(R.dimen.padding_medium))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Style C 2.5D Brand Hero Card
+            ClayRaisedCard(
+                cornerRadius = 24.dp,
+                onClick = { HUI.openLink(HailData.URL_WHY_FREE_SOFTWARE) }
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth()
-                        .padding(
-                            horizontal = dimensionResource(R.dimen.padding_medium),
-                            vertical = dimensionResource(R.dimen.padding_medium)
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(
-                        dimensionResource(R.dimen.padding_extra_small), Alignment.CenterVertically
-                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_launcher_foreground),
-                        contentDescription = null,
-                        modifier = Modifier.size(72.dp).background(Color.White, CircleShape),
-                        contentScale = ContentScale.None
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(CircleShape)
+                            .background(clay.surfaceRecessed)
+                            .border(1.dp, clay.border, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_launcher_foreground),
+                            contentDescription = null,
+                            modifier = Modifier.size(68.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = clay.textPrimary
                     )
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = stringResource(R.string.app_slogan), style = MaterialTheme.typography.bodyMedium
+                        text = stringResource(R.string.app_slogan),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = clay.textSecondary
                     )
-                    Text(
-                        text = stringResource(R.string.haoke_edition_notice),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(clay.surfaceRecessed)
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.haoke_edition_notice),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = clay.textPrimary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
-            OutlinedCard(modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.padding_medium))) {
-                ClickableItem(
-                    icon = Icons.Outlined.Update, title = R.string.label_version, desc = HailData.VERSION
-                ) { HUI.openLink(HailData.URL_RELEASES) }
-                ClickableItem(
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Card 1: Version / Install Time / Haoke Tools
+            ClayRaisedCard(cornerRadius = 20.dp) {
+                ClayPreferenceRow(
+                    icon = Icons.Outlined.Update,
+                    title = stringResource(R.string.label_version),
+                    summary = HailData.VERSION,
+                    onClick = { HUI.openLink(HailData.URL_RELEASES) }
+                )
+                ClayCardDivider()
+                ClayPreferenceRow(
                     icon = Icons.Outlined.InstallMobile,
-                    title = R.string.label_time,
-                    desc = dateText
-                ) { HUI.showToast("\uD83E\uDD76\uD83D\uDCA8\uD83D\uDC09") }
-                ClickableItem(
+                    title = stringResource(R.string.label_time),
+                    summary = dateText,
+                    onClick = { HUI.showToast("\uD83E\uDD76\uD83D\uDCA8\uD83D\uDC09") }
+                )
+                ClayCardDivider()
+                ClayPreferenceRow(
                     icon = Icons.Outlined.Public,
-                    title = R.string.action_haoke_tools,
-                    desc = stringResource(R.string.summary_haoke_tools)
-                ) { HUI.openLink(HailData.URL_HAOKE) }
-            }
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
-            OutlinedCard(modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.padding_medium))) {
-                ClickableItem(
-                    icon = Icons.AutoMirrored.Filled.Send, title = R.string.action_telegram
-                ) { HUI.openLink(HailData.URL_TELEGRAM) }
-                ClickableItem(
-                    icon = Icons.Outlined.Group, title = R.string.action_qq
-                ) { HUI.openLink(HailData.URL_QQ) }
-                ClickableItem(
-                    icon = Icons.Outlined.LocalMall, title = R.string.action_fdroid
-                ) { HUI.openLink(HailData.URL_FDROID) }
-                ClickableItem(
-                    icon = Icons.Outlined.CardGiftcard, title = R.string.action_donate, onClick = ::openDonateDialog
+                    title = stringResource(R.string.action_haoke_tools),
+                    summary = stringResource(R.string.summary_haoke_tools),
+                    summaryHighlighted = true,
+                    onClick = { HUI.openLink(HailData.URL_HAOKE) }
                 )
             }
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
-            OutlinedCard(modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.padding_medium))) {
-                ClickableItem(
-                    icon = Icons.Outlined.Code, title = R.string.action_github
-                ) { HUI.openLink(HailData.URL_GITHUB) }
-                ClickableItem(
-                    icon = Icons.Outlined.Translate, title = R.string.action_translate
-                ) { HUI.openLink(HailData.URL_TRANSLATE) }
-                ClickableItem(
-                    icon = Icons.Outlined.Description, title = R.string.action_licenses
-                ) { openLicenseDialog = true }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Card 2: Community & Support
+            ClayRaisedCard(cornerRadius = 20.dp) {
+                ClayPreferenceRow(
+                    icon = Icons.AutoMirrored.Filled.Send,
+                    title = stringResource(R.string.action_telegram),
+                    onClick = { HUI.openLink(HailData.URL_TELEGRAM) }
+                )
+                ClayCardDivider()
+                ClayPreferenceRow(
+                    icon = Icons.Outlined.Group,
+                    title = stringResource(R.string.action_qq),
+                    onClick = { HUI.openLink(HailData.URL_QQ) }
+                )
+                ClayCardDivider()
+                ClayPreferenceRow(
+                    icon = Icons.Outlined.LocalMall,
+                    title = stringResource(R.string.action_fdroid),
+                    onClick = { HUI.openLink(HailData.URL_FDROID) }
+                )
+                ClayCardDivider()
+                ClayPreferenceRow(
+                    icon = Icons.Outlined.CardGiftcard,
+                    title = stringResource(R.string.action_donate),
+                    onClick = ::openDonateDialog
+                )
             }
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Card 3: Source / Translation / Licenses
+            ClayRaisedCard(cornerRadius = 20.dp) {
+                ClayPreferenceRow(
+                    icon = Icons.Outlined.Code,
+                    title = stringResource(R.string.action_github),
+                    onClick = { HUI.openLink(HailData.URL_GITHUB) }
+                )
+                ClayCardDivider()
+                ClayPreferenceRow(
+                    icon = Icons.Outlined.Translate,
+                    title = stringResource(R.string.action_translate),
+                    onClick = { HUI.openLink(HailData.URL_TRANSLATE) }
+                )
+                ClayCardDivider()
+                ClayPreferenceRow(
+                    icon = Icons.Outlined.Description,
+                    title = stringResource(R.string.action_licenses),
+                    onClick = { openLicenseDialog = true }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(116.dp))
         }
     }
 
     @Composable
-    private fun ClickableItem(
-        icon: ImageVector, @StringRes title: Int, desc: String? = null, onClick: () -> Unit
-    ) = Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon, contentDescription = null, modifier = Modifier.padding(
-                horizontal = dimensionResource(R.dimen.padding_medium),
-                vertical = dimensionResource(if (desc == null) R.dimen.padding_medium else R.dimen.padding_large)
-            )
-        )
-        Column(modifier = Modifier.padding(end = dimensionResource(R.dimen.padding_medium))) {
-            Text(text = stringResource(title), style = MaterialTheme.typography.bodyLarge)
-            if (desc != null) Text(text = desc, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-
-    @Composable
-    private fun LicenseDialog(onDismiss: () -> Unit) = AlertDialog(
-        title = { Text(text = stringResource(R.string.action_licenses)) },
-        text = {
-            SelectionContainer {
-                Text(
-                    text = buildAnnotatedString {
-                        val lines = resources.openRawResource(R.raw.licenses).bufferedReader().readLines()
-                        lines.forEach {
-                            if (it.isNotBlank()) withLink(
-                                LinkAnnotation.Url(
-                                    it.substringAfter(": "),
-                                    TextLinkStyles(style = SpanStyle(color = MaterialTheme.colorScheme.primary))
-                                )
-                            ) {
-                                append(it.substringBefore(": "))
+    private fun LicenseDialog(onDismiss: () -> Unit) {
+        val clay = LocalClayColors.current
+        AlertDialog(
+            containerColor = clay.surfaceRaised,
+            titleContentColor = clay.textPrimary,
+            textContentColor = clay.textPrimary,
+            shape = RoundedCornerShape(24.dp),
+            title = { Text(text = stringResource(R.string.action_licenses), fontWeight = FontWeight.Bold) },
+            text = {
+                SelectionContainer {
+                    Text(
+                        text = buildAnnotatedString {
+                            val lines = resources.openRawResource(R.raw.licenses).bufferedReader().readLines()
+                            lines.forEach {
+                                if (it.isNotBlank()) withLink(
+                                    LinkAnnotation.Url(
+                                        it.substringAfter(": "),
+                                        TextLinkStyles(style = SpanStyle(color = clay.primary))
+                                    )
+                                ) {
+                                    append(it.substringBefore(": "))
+                                }
+                                if (it != lines.last()) append("\n\n")
                             }
-                            if (it != lines.last()) append("\n\n")
-                        }
-                    }, modifier = Modifier.verticalScroll(state = rememberScrollState())
-                )
+                            append("\n\nNoto Sans SC (SIL OFL 1.1)")
+                        },
+                        modifier = Modifier.verticalScroll(state = rememberScrollState()),
+                        fontSize = 13.sp
+                    )
+                }
+            },
+            onDismissRequest = onDismiss,
+            confirmButton = {
+                Button(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = clay.primary,
+                        contentColor = androidx.compose.ui.graphics.Color.White
+                    ),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text(text = stringResource(android.R.string.ok))
+                }
             }
-        },
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(text = stringResource(android.R.string.ok)) } })
+        )
+    }
 
     private fun openDonateDialog() {
         MaterialAlertDialogBuilder(activity).setTitle(R.string.title_donate)

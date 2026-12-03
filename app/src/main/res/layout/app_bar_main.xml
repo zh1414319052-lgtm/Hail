@@ -4,20 +4,29 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/clay_canvas"
     tools:context=".ui.main.MainActivity">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/app_bar_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:theme="@style/Theme.Hail.AppBarOverlay">
+        android:background="@color/clay_canvas"
+        android:elevation="0dp"
+        android:stateListAnimator="@null"
+        android:theme="@style/Theme.Hail.AppBarOverlay"
+        app:elevation="0dp"
+        app:liftOnScroll="false">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?actionBarSize"
-            android:background="@null"
-            app:popupTheme="@style/Theme.Hail.PopupOverlay" />
+            android:layout_height="64dp"
+            android:background="@android:color/transparent"
+            android:paddingHorizontal="6dp"
+            app:popupTheme="@style/Theme.Hail.PopupOverlay"
+            app:titleMarginStart="12dp"
+            app:titleTextColor="@color/clay_text_primary" />
 
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -25,6 +34,7 @@
         android:id="@+id/content_main"
         layout="@layout/content_main" />
 
+    <!-- Kept for landscape/Snackbar fallback; hidden in portrait where TactileBottomDockView owns the center Freeze button -->
     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/fab"
         android:layout_width="wrap_content"
@@ -32,6 +42,7 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="@dimen/fab_margin"
         android:contentDescription="@string/action_freeze_non_whitelisted"
+        android:visibility="gone"
         app:icon="@drawable/ic_round_frozen" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
