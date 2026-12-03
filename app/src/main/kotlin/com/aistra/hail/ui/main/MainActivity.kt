@@ -30,6 +30,7 @@ import com.aistra.hail.app.HailData
 import com.aistra.hail.databinding.ActivityMainBinding
 import com.aistra.hail.extensions.*
 import com.aistra.hail.ui.clay.ClayStyle
+import com.aistra.hail.updates.HaokeUpdateController
 import com.aistra.hail.utils.AppLocaleHelper
 import com.aistra.hail.utils.HPolicy
 import com.aistra.hail.utils.HUI
@@ -46,6 +47,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     private var appliedLanguageTag: String = ""
     private var needsBiometricVerify: Boolean = true
     private var isBiometricPromptShowing: Boolean = false
+    private lateinit var updateAutoHost: HaokeUpdateController.ForegroundAutoCheckHost
 
     val snackbarAnchorView: View
         get() = binding.clayDock ?: fab
@@ -59,6 +61,12 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         appliedLanguageTag = AppLocaleHelper.getTargetLanguageTag()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         initView()
+        updateAutoHost = HaokeUpdateController.ForegroundAutoCheckHost(this) {
+            !needsBiometricVerify &&
+                !isBiometricPromptShowing &&
+                ::navController.isInitialized &&
+                navController.currentDestination?.id == R.id.nav_home
+        }
         needsBiometricVerify = savedInstanceState?.getBoolean(KEY_NEEDS_BIOMETRIC, true) ?: true
         maybeTriggerBiometric()
     }
@@ -77,6 +85,26 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             return
         }
         maybeTriggerBiometric()
+        updateAutoHost.onResume()
+    }
+
+    override fun onPause() {
+        updateAutoHost.onPause()
+        super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (::updateAutoHost.isInitialized) {
+            updateAutoHost.onWindowFocusChanged(hasFocus)
+        }
+    }
+
+    override fun onDestroy() {
+        if (::updateAutoHost.isInitialized) {
+            updateAutoHost.onDestroy()
+        }
+        super.onDestroy()
     }
 
     override fun onStop() {
@@ -127,6 +155,9 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                     isBiometricPromptShowing = false
                     needsBiometricVerify = false
                     binding.root.isVisible = true
+                    if (::updateAutoHost.isInitialized) {
+                        updateAutoHost.onRouteStateChanged()
+                    }
                 }
             })
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
@@ -259,6 +290,9 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             fab.isVisible = false
         }
         styleToolbarAppearance()
+        if (::updateAutoHost.isInitialized) {
+            updateAutoHost.onRouteStateChanged()
+        }
     }
 
     companion object {

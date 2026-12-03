@@ -11,3 +11,4 @@ Apache Commons Text (Apache 2.0): https://github.com/apache/commons-text
 Kotlin (Apache 2.0): https://kotlinlang.org
 AndroidHiddenApiBypass (Apache 2.0): https://github.com/LSPosed/AndroidHiddenApiBypass
 libxposed API (Apache 2.0): https://github.com/libxposed/api
+EdDSA-Java (CC0 1.0): https://github.com/str4d/ed25519-java

@@ -272,4 +272,17 @@
     <string name="widget_action_freeze">一键冻结</string>
     <string name="title_core_mode_security">核心模式与安全</string>
     <string name="apps_checked_count">已选 %1$d 项</string>
+    <string name="action_check_haoke_updates">检查浩科版更新</string>
+    <string name="summary_check_haoke_updates">通过浩科签名接口检查新版</string>
+    <string name="update_dialog_title">发现浩科版新版本</string>
+    <string name="update_dialog_version_meta">版本 %1$s (%2$d) · %3$s</string>
+    <string name="update_dialog_download">前往版本页下载</string>
+    <string name="update_dialog_later">稍后提醒</string>
+    <string name="update_dialog_ignore">忽略此版本</string>
+    <string name="update_status_checking">正在检查更新…</string>
+    <string name="update_status_current">当前已是最新浩科版</string>
+    <string name="update_status_incompatible">发现新版，但当前设备系统或架构不兼容</string>
+    <string name="update_status_unsupported">当前安装包身份不支持在线检查更新</string>
+    <string name="update_status_failed">暂时无法检查更新，请稍后再试</string>
+    <string name="update_open_browser_failed">无法打开外部浏览器访问版本页</string>
 </resources>

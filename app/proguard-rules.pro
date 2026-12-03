@@ -25,3 +25,11 @@
 -keep,allowoptimization,allowobfuscation public class * extends io.github.libxposed.api.XposedModule {
     public <init>();
 }
+
+# Preserve Ed25519 signature verification classes for Haoke signed updates
+-keep class net.i2p.crypto.eddsa.** { *; }
+-dontwarn net.i2p.crypto.eddsa.**
+
+# Preserve AppWidget provider and BroadcastReceivers
+-keep public class com.aistra.hail.widget.FreezeWidgetProvider { *; }
+-keep public class com.aistra.hail.ui.clay.TactileBottomDockView { *; }

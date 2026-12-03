@@ -36,15 +36,32 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             if (!commitSubject.startsWith("[release]")) versionNameSuffix = "-g$commitHash"
-            signingConfig = if (signingProps.exists()) {
-                val props = `java.util`.Properties().apply { load(signingProps.reader()) }
-                signingConfigs.create("release") {
-                    storeFile = file(props.getProperty("storeFile"))
-                    storePassword = props.getProperty("storePassword")
-                    keyAlias = props.getProperty("keyAlias")
-                    keyPassword = props.getProperty("keyPassword")
+            signingConfig = run {
+                val envStoreFile = System.getenv("HAOKE_RELEASE_STORE_FILE")?.takeIf { it.isNotBlank() }
+                val envStorePass = System.getenv("HAOKE_RELEASE_STORE_PASS")?.takeIf { it.isNotBlank() }
+                val envKeyAlias = System.getenv("HAOKE_RELEASE_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+                val envKeyPass = System.getenv("HAOKE_RELEASE_KEY_PASS")?.takeIf { it.isNotBlank() }
+                when {
+                    envStoreFile != null && envStorePass != null && envKeyAlias != null && envKeyPass != null -> {
+                        signingConfigs.create("release") {
+                            storeFile = file(envStoreFile)
+                            storePassword = envStorePass
+                            keyAlias = envKeyAlias
+                            keyPassword = envKeyPass
+                        }
+                    }
+                    signingProps.exists() -> {
+                        val props = `java.util`.Properties().apply { load(signingProps.reader()) }
+                        signingConfigs.create("release") {
+                            storeFile = file(props.getProperty("storeFile"))
+                            storePassword = props.getProperty("storePassword")
+                            keyAlias = props.getProperty("keyAlias")
+                            keyPassword = props.getProperty("keyPassword")
+                        }
+                    }
+                    else -> signingConfigs.getByName("debug")
                 }
-            } else signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             )
@@ -151,6 +168,7 @@ dependencies {
     implementation(libs.commons.text)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hiddenapibypass)
+    implementation(libs.eddsa)
     compileOnly(libs.libxposed.api)
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

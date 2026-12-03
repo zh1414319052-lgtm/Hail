@@ -271,4 +271,17 @@
     <string name="widget_action_freeze">Freeze</string>
     <string name="title_core_mode_security">Mode &amp; Security</string>
     <string name="apps_checked_count">%1$d selected</string>
+    <string name="action_check_haoke_updates">Check for Haoke updates</string>
+    <string name="summary_check_haoke_updates">Check signed releases from Haoke Tools</string>
+    <string name="update_dialog_title">Haoke Update Available</string>
+    <string name="update_dialog_version_meta">Version %1$s (%2$d) · %3$s</string>
+    <string name="update_dialog_download">Open Release Page</string>
+    <string name="update_dialog_later">Later</string>
+    <string name="update_dialog_ignore">Ignore</string>
+    <string name="update_status_checking">Checking for updates…</string>
+    <string name="update_status_current">You are on the latest Haoke edition</string>
+    <string name="update_status_incompatible">A newer release exists, but it is incompatible with this device</string>
+    <string name="update_status_unsupported">Online update check is unavailable for this package identity</string>
+    <string name="update_status_failed">Unable to check for updates right now</string>
+    <string name="update_open_browser_failed">Unable to open release page in browser</string>
 </resources>

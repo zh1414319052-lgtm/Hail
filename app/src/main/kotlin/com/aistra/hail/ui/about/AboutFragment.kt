@@ -33,6 +33,7 @@ import com.aistra.hail.R
 import com.aistra.hail.app.HailData
 import com.aistra.hail.ui.main.MainFragment
 import com.aistra.hail.ui.theme.*
+import com.aistra.hail.updates.HaokeUpdateController
 import com.aistra.hail.utils.AppLocaleHelper
 import com.aistra.hail.utils.HPackages
 import com.aistra.hail.utils.HUI
@@ -41,9 +42,11 @@ import com.google.android.material.imageview.ShapeableImageView
 import java.text.DateFormat
 
 class AboutFragment : MainFragment() {
+    private var manualUpdateHost: HaokeUpdateController.ManualCheckHost? = null
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-        ComposeView(requireContext()).apply {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        manualUpdateHost = HaokeUpdateController.ManualCheckHost(requireActivity())
+        return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 AppTheme {
@@ -54,6 +57,13 @@ class AboutFragment : MainFragment() {
                 }
             }
         }
+    }
+
+    override fun onDestroyView() {
+        manualUpdateHost?.onDestroy()
+        manualUpdateHost = null
+        super.onDestroyView()
+    }
 
     override fun onResume() {
         super.onResume()
@@ -68,6 +78,8 @@ class AboutFragment : MainFragment() {
     private fun AboutScreen(installTime: Long) {
         val clay = LocalClayColors.current
         var openLicenseDialog by remember { mutableStateOf(false) }
+        var isCheckingUpdate by remember { mutableStateOf(false) }
+        var updateStatusMessage by remember { mutableStateOf<String?>(null) }
         if (openLicenseDialog) LicenseDialog { openLicenseDialog = false }
         val dateText = remember(installTime) {
             DateFormat.getDateInstance(DateFormat.MEDIUM, AppLocaleHelper.getSystemPrimaryLocale())
@@ -139,13 +151,29 @@ class AboutFragment : MainFragment() {
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Card 1: Version / Install Time / Haoke Tools
+            // Card 1: Version / Haoke Update Check / Install Time / Haoke Tools
             ClayRaisedCard(cornerRadius = 20.dp) {
                 ClayPreferenceRow(
                     icon = Icons.Outlined.Update,
                     title = stringResource(R.string.label_version),
                     summary = HailData.VERSION,
                     onClick = { HUI.openLink(HailData.URL_RELEASES) }
+                )
+                ClayCardDivider()
+                ClayPreferenceRow(
+                    icon = Icons.Outlined.SystemUpdate,
+                    title = stringResource(R.string.action_check_haoke_updates),
+                    summary = updateStatusMessage ?: stringResource(R.string.summary_check_haoke_updates),
+                    summaryHighlighted = isCheckingUpdate,
+                    enabled = !isCheckingUpdate,
+                    onClick = {
+                        if (!isCheckingUpdate) {
+                            manualUpdateHost?.trigger { checking, message ->
+                                isCheckingUpdate = checking
+                                updateStatusMessage = message
+                            }
+                        }
+                    }
                 )
                 ClayCardDivider()
                 ClayPreferenceRow(

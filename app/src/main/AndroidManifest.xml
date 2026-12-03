@@ -4,6 +4,7 @@
 
     <uses-sdk tools:overrideLibrary="rikka.shizuku.api, com.rosan.dhizuku.api"/>
 
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission
             android:name="com.android.launcher.permission.INSTALL_SHORTCUT"
             android:maxSdkVersion="25"/>
@@ -121,7 +122,6 @@
                 android:label="@string/widget_freeze_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-                <action android:name="${applicationId}.widget.ACTION_FREEZE_NON_WHITELISTED"/>
             </intent-filter>
             <meta-data
                     android:name="android.appwidget.provider"
