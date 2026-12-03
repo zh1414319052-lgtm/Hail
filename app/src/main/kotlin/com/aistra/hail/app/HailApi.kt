@@ -38,6 +38,12 @@ object HailApi {
     /** @since 0.6.0 */
     const val ACTION_LOCK_FREEZE = "${BuildConfig.APPLICATION_ID}.action.LOCK_FREEZE"
 
+    /** Haoke extension (upstream PR #441) */
+    const val ACTION_WHITELIST_ADD = "${BuildConfig.APPLICATION_ID}.action.WHITELIST_ADD"
+
+    /** Haoke extension (upstream PR #441) */
+    const val ACTION_WHITELIST_REMOVE = "${BuildConfig.APPLICATION_ID}.action.WHITELIST_REMOVE"
+
     fun getIntentForPackage(action: String, packageName: String) =
         Intent(action).putExtra(HailData.KEY_PACKAGE, packageName)
 

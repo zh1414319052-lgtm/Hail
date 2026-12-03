@@ -70,4 +70,14 @@
             </group>
         </menu>
     </item>
+    <group android:id="@+id/group_tools">
+        <item
+                android:id="@+id/action_clean_uninstalled"
+                android:title="@string/action_clean_uninstalled"
+                app:showAsAction="never"/>
+        <item
+                android:id="@+id/action_operation_log"
+                android:title="@string/action_operation_log"
+                app:showAsAction="never"/>
+    </group>
 </menu>

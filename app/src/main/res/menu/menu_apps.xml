@@ -32,6 +32,9 @@
                 <item
                         android:id="@+id/filter_unfrozen_apps"
                         android:title="@string/filter_unfrozen_apps"/>
+                <item
+                        android:id="@+id/filter_unchecked_only"
+                        android:title="@string/filter_unchecked_only"/>
             </group>
         </menu>
     </item>

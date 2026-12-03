@@ -2,6 +2,7 @@ package com.aistra.hail.utils
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import com.aistra.hail.app.HailData
 
 object HShell {
     private fun getCurrentUserId(): Int = execSU("am get-current-user").second?.trim()?.toIntOrNull() ?: 0
@@ -30,8 +31,12 @@ object HShell {
     fun setAppHidden(packageName: String, hidden: Boolean): Boolean =
         execSU("pm ${if (hidden) "hide" else "unhide"} $userArg $packageName").first == 0
 
-    fun setAppSuspended(packageName: String, suspended: Boolean): Boolean =
-        execSU("pm ${if (suspended) "suspend" else "unsuspend"} $userArg $packageName").first == 0
+    fun setAppSuspended(packageName: String, suspended: Boolean): Boolean {
+        if (suspended && HailData.forceStopBeforeSuspend) {
+            forceStopApp(packageName)
+        }
+        return execSU("pm ${if (suspended) "suspend" else "unsuspend"} $userArg $packageName").first == 0
+    }
 
     fun uninstallApp(packageName: String) = execSU(
         "pm ${if (HPackages.canUninstallNormally(packageName)) "uninstall" else "uninstall $userArg"} $packageName"

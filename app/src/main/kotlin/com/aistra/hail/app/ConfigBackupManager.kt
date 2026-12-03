@@ -43,6 +43,8 @@ object ConfigBackupManager {
         HailData.FILTER_SYSTEM_APPS,
         HailData.FILTER_FROZEN_APPS,
         HailData.FILTER_UNFROZEN_APPS,
+        HailData.FILTER_UNCHECKED_ONLY,
+        HailData.FORCE_STOP_BEFORE_SUSPEND,
         HailData.GRAYSCALE_ICON,
         HailData.COMPACT_ICON,
         HailData.SYNTHESIZE_ADAPTIVE_ICONS,

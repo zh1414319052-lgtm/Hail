@@ -38,12 +38,15 @@ import com.aistra.hail.app.AppManager
 import com.aistra.hail.app.ConfigBackupManager
 import com.aistra.hail.app.HailApi
 import com.aistra.hail.app.HailData
+import com.aistra.hail.app.OperationLogStore
 import com.aistra.hail.app.WorkingModePolicy
 import com.aistra.hail.databinding.DialogInputBinding
+import com.aistra.hail.ui.common.OperationLogDialog
 import com.aistra.hail.ui.main.MainActivity
 import com.aistra.hail.ui.main.MainFragment
 import com.aistra.hail.ui.theme.AppTheme
 import com.aistra.hail.utils.*
+import com.aistra.hail.widget.FreezeWidgetProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textview.MaterialTextView
 import com.rosan.dhizuku.api.Dhizuku
@@ -118,6 +121,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
                         .setMessage(getString(R.string.msg_restore_confirm, snapshot.apps.size, snapshot.tags.size))
                         .setPositiveButton(android.R.string.ok) { _, _ ->
                             HailData.applyBackupSnapshot(snapshot)
+                            FreezeWidgetProvider.requestUpdateAll(app)
                             HUI.showToast(
                                 getString(R.string.msg_restore_success, snapshot.apps.size, snapshot.tags.size)
                             )
@@ -157,6 +161,23 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 icon = Icons.Outlined.Adb,
                 type = ListPreferenceType.ALERT_DIALOG
             )
+            preference(
+                key = "env_diagnostics",
+                title = { Text(text = stringResource(R.string.action_env_check)) },
+                summary = { Text(text = stringResource(R.string.summary_env_check)) },
+                icon = { Icon(imageVector = Icons.Outlined.HealthAndSafety, contentDescription = null) },
+                onClick = ::showEnvironmentDiagnostics
+            )
+            item(key = HailData.FORCE_STOP_BEFORE_SUSPEND, contentType = "SwitchPreference") {
+                val state = rememberPreferenceState(HailData.FORCE_STOP_BEFORE_SUSPEND, false)
+                SwitchPreference(
+                    value = state.value,
+                    onValueChange = { state.value = it },
+                    title = { Text(text = stringResource(R.string.force_stop_before_suspend)) },
+                    summary = { Text(text = stringResource(R.string.summary_force_stop_before_suspend)) },
+                    icon = { Icon(imageVector = Icons.Outlined.StopCircle, contentDescription = null) }
+                )
+            }
             switchPreference(
                 key = HailData.BIOMETRIC_LOGIN,
                 defaultValue = false,
@@ -350,6 +371,48 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 icon = { Icon(imageVector = Icons.Outlined.Download, contentDescription = null) },
                 onClick = ::launchRestoreConfig
             )
+            preference(
+                key = "operation_log",
+                title = { Text(text = stringResource(R.string.action_operation_log)) },
+                summary = { Text(text = stringResource(R.string.summary_operation_log)) },
+                icon = { Icon(imageVector = Icons.Outlined.History, contentDescription = null) },
+                onClick = { OperationLogDialog.show(requireActivity()) }
+            )
+        }
+    }
+
+    private fun showEnvironmentDiagnostics() {
+        val checkingDialog = MaterialAlertDialogBuilder(requireActivity())
+            .setTitle(R.string.title_env_check)
+            .setMessage(R.string.env_checking)
+            .setCancelable(false)
+            .show()
+        lifecycleScope.launch {
+            val report = EnvironmentDiagnostics.run(requireContext())
+            checkingDialog.dismiss()
+            if (!isAdded) return@launch
+            val recLabel = report.recommendedMode.toEntry(HailData.WORKING_MODE_VALUES, R.array.working_mode_entries)
+            val body = buildString {
+                report.items.forEach { item ->
+                    val badge = if (item.ready) "✓" else "✗"
+                    val state = getString(if (item.ready) R.string.env_status_ready else R.string.env_status_unavailable)
+                    append(badge).append(" ")
+                    append(getString(item.labelRes)).append(" (").append(state).append(")\n")
+                    append("   ").append(getString(item.detailRes)).append("\n\n")
+                }
+                append(getString(R.string.env_recommended_prefix)).append(" ").append(recLabel)
+            }
+            MaterialAlertDialogBuilder(requireActivity())
+                .setTitle(R.string.title_env_check)
+                .setMessage(body)
+                .setNeutralButton(android.R.string.copy) { _, _ ->
+                    HUI.copyText(body)
+                    HUI.showToast(R.string.msg_text_copied, getString(R.string.title_env_check))
+                }
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+                .findViewById<MaterialTextView>(android.R.id.message)
+                ?.setTextIsSelectable(true)
         }
     }
 
@@ -539,11 +602,13 @@ class SettingsFragment : MainFragment(), MenuProvider {
         val currentMode = HailData.workingMode
         if (!WorkingModePolicy.isModeSwitchRisky(currentMode, targetMode)) {
             onConfirmed()
+            FreezeWidgetProvider.requestUpdateAll(app)
             return true
         }
         val frozenApps = AppManager.getFrozenInstalledApps()
         if (frozenApps.isEmpty()) {
             onConfirmed()
+            FreezeWidgetProvider.requestUpdateAll(app)
             return true
         }
         val currentLabel = currentMode.toEntry(HailData.WORKING_MODE_VALUES, R.array.working_mode_entries)
@@ -553,14 +618,23 @@ class SettingsFragment : MainFragment(), MenuProvider {
             .setMessage(getString(R.string.msg_switch_mode_warning, frozenApps.size, currentLabel, targetLabel))
             .setPositiveButton(R.string.action_unfreeze_and_switch) { _, _ ->
                 lifecycleScope.launch {
-                    val remaining = withContext(Dispatchers.IO) {
-                        AppManager.setListFrozen(false, *frozenApps.toTypedArray())
-                        AppManager.getFrozenInstalledApps()
+                    val resultAndRemaining = withContext(Dispatchers.IO) {
+                        val res = AppManager.setListFrozen(false, *frozenApps.toTypedArray())
+                        res to AppManager.getFrozenInstalledApps()
                     }
+                    val res = resultAndRemaining.first
+                    val remaining = resultAndRemaining.second
+                    OperationLogStore.record(
+                        action = OperationLogStore.ACTION_UNFREEZE,
+                        source = OperationLogStore.SOURCE_MODE_SWITCH,
+                        summary = res ?: "${frozenApps.size}",
+                        success = remaining.isEmpty()
+                    )
                     if (remaining.isEmpty()) {
                         rememberState.value = targetMode
                         onConfirmed()
                         app.setAutoFreezeService()
+                        FreezeWidgetProvider.requestUpdateAll(app)
                         activity.invalidateOptionsMenu()
                     } else {
                         HUI.showToast(R.string.msg_switch_mode_unfreeze_failed, true)
@@ -571,6 +645,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 rememberState.value = targetMode
                 onConfirmed()
                 app.setAutoFreezeService()
+                FreezeWidgetProvider.requestUpdateAll(app)
                 activity.invalidateOptionsMenu()
             }
             .setNegativeButton(android.R.string.cancel, null)

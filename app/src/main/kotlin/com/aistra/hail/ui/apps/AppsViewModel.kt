@@ -95,6 +95,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
                         && ((HailData.filterFrozenApps && it.isAppFrozen)
                         || (HailData.filterUnfrozenApps && !it.isAppFrozen))
+                        && (!HailData.filterUncheckedOnly || !HailData.isChecked(it.packageName))
                         // Search apps
                         && ((HailData.nineKeySearch
                         && (NineKeySearch.search(query, it.packageName, it.loadLabel(pm).toString())))

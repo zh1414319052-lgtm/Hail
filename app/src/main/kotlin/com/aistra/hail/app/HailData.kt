@@ -41,6 +41,8 @@ object HailData {
     const val FILTER_SYSTEM_APPS = "filter_system_apps"
     const val FILTER_FROZEN_APPS = "filter_frozen_apps"
     const val FILTER_UNFROZEN_APPS = "filter_unfrozen_apps"
+    const val FILTER_UNCHECKED_ONLY = "filter_unchecked_only"
+    const val FORCE_STOP_BEFORE_SUSPEND = "force_stop_before_suspend"
     const val OWNER = "owner_"
     const val DHIZUKU = "dhizuku_"
     const val SU = "su_"
@@ -138,6 +140,8 @@ object HailData {
     val filterSystemApps get() = sp.getBoolean(FILTER_SYSTEM_APPS, false)
     val filterFrozenApps get() = sp.getBoolean(FILTER_FROZEN_APPS, true)
     val filterUnfrozenApps get() = sp.getBoolean(FILTER_UNFROZEN_APPS, true)
+    val filterUncheckedOnly get() = sp.getBoolean(FILTER_UNCHECKED_ONLY, false)
+    val forceStopBeforeSuspend get() = sp.getBoolean(FORCE_STOP_BEFORE_SUSPEND, false)
     val workingMode get() = sp.getString(WORKING_MODE, MODE_DEFAULT)!!
     val biometricLogin get() = sp.getBoolean(BIOMETRIC_LOGIN, false)
     val appTheme get() = sp.getString(APP_THEME, FOLLOW_SYSTEM)!!

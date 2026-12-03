@@ -37,13 +37,16 @@ import com.aistra.hail.app.AppManager
 import com.aistra.hail.app.HailApi
 import com.aistra.hail.app.HailApi.addTag
 import com.aistra.hail.app.HailData
+import com.aistra.hail.app.OperationLogStore
 import com.aistra.hail.app.WorkingModePolicy
 import com.aistra.hail.databinding.DialogInputBinding
 import com.aistra.hail.databinding.FragmentPagerBinding
 import com.aistra.hail.extensions.*
+import com.aistra.hail.ui.common.OperationLogDialog
 import com.aistra.hail.ui.main.MainFragment
 import com.aistra.hail.ui.theme.AppTheme
 import com.aistra.hail.utils.*
+import com.aistra.hail.widget.FreezeWidgetProvider
 import com.aistra.hail.work.HWork
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -56,7 +59,10 @@ import org.json.JSONArray
 
 class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAdapter.OnItemLongClickListener,
     MenuProvider {
+    private enum class HomeStatusFilter { ALL, UNFROZEN, FROZEN, WHITELISTED }
+
     private var query: String = String()
+    private var statusFilter: HomeStatusFilter = HomeStatusFilter.ALL
     private var _binding: FragmentPagerBinding? = null
     private val binding get() = _binding!!
     private lateinit var pagerAdapter: PagerAdapter
@@ -87,6 +93,20 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         binding.btnGoApps.setOnClickListener { activity.navigateToDestination(R.id.nav_apps) }
         binding.btnGoSettings.setOnClickListener { activity.navigateToDestination(R.id.nav_settings) }
         binding.btnBannerSettings.setOnClickListener { activity.navigateToDestination(R.id.nav_settings) }
+        binding.homeStatusText.setOnClickListener { activity.navigateToDestination(R.id.nav_settings) }
+        binding.homeFilterGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            val selectedId = checkedIds.firstOrNull() ?: R.id.chip_filter_all
+            val newFilter = when (selectedId) {
+                R.id.chip_filter_unfrozen -> HomeStatusFilter.UNFROZEN
+                R.id.chip_filter_frozen -> HomeStatusFilter.FROZEN
+                R.id.chip_filter_whitelisted -> HomeStatusFilter.WHITELISTED
+                else -> HomeStatusFilter.ALL
+            }
+            if (newFilter != statusFilter) {
+                statusFilter = newFilter
+                updateCurrentList()
+            }
+        }
         binding.recyclerView.run {
             layoutManager = GridLayoutManager(
                 activity, resources.getInteger(
@@ -142,26 +162,75 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         }
     }
 
-    private fun updateCurrentList() = HailData.checkedList.filter {
-        if (query.isEmpty()) tag?.second?.let { tagId -> tagId in it.tagIdList } ?: false
-        else ((HailData.nineKeySearch && NineKeySearch.search(
-            query, it.packageName, it.name.toString()
-        )) || FuzzySearch.search(it.packageName, query) || FuzzySearch.search(
-            it.name.toString(), query
-        ) || PinyinSearch.searchPinyinAll(it.name.toString(), query))
-    }.sortedWith(NameComparator).let { list ->
+    private fun currentModeDisplayName(): String {
+        val entries = resources.getStringArray(R.array.working_mode_entries)
+        val idx = HailData.WORKING_MODE_VALUES.indexOf(HailData.workingMode).takeIf { it in entries.indices } ?: 0
+        return entries[idx]
+    }
+
+    private fun updateCurrentList() {
+        val tagScoped = HailData.checkedList.filter {
+            if (query.isEmpty()) tag?.second?.let { tagId -> tagId in it.tagIdList } ?: false
+            else ((HailData.nineKeySearch && NineKeySearch.search(
+                query, it.packageName, it.name.toString()
+            )) || FuzzySearch.search(it.packageName, query) || FuzzySearch.search(
+                it.name.toString(), query
+            ) || PinyinSearch.searchPinyinAll(it.name.toString(), query))
+        }
+
         val isIdle = HailData.workingMode == HailData.MODE_DEFAULT
         val isSearching = query.isNotEmpty()
-        binding.modeIdleBanner.isVisible = isIdle && list.isNotEmpty()
-        binding.emptyContainer.isVisible = list.isEmpty()
-        if (list.isEmpty()) {
-            binding.empty.setText(if (isSearching) R.string.msg_search_no_result else R.string.nothing_here)
-            binding.emptyGuide.isVisible = !isSearching
-            binding.emptyActions.isVisible = !isSearching
-            binding.btnGoSettings.isVisible = !isSearching && isIdle
+
+        val installedInScope = tagScoped.filter { it.applicationInfo != null }
+        val frozenCount = installedInScope.count { AppManager.isAppFrozen(it.packageName) }
+        val whitelistCount = tagScoped.count { it.whitelisted }
+
+        val showStatusSection = !isSearching && tagScoped.isNotEmpty()
+        binding.homeStatusSection.isVisible = showStatusSection
+        if (showStatusSection) {
+            binding.homeStatusText.text = getString(
+                R.string.home_status_summary,
+                currentModeDisplayName(),
+                frozenCount,
+                installedInScope.size,
+                whitelistCount
+            )
         }
-        pagerAdapter.submitList(list)
+
+        val filtered = if (isSearching) tagScoped else when (statusFilter) {
+            HomeStatusFilter.ALL -> tagScoped
+            HomeStatusFilter.UNFROZEN -> tagScoped.filter {
+                it.applicationInfo != null && !AppManager.isAppFrozen(it.packageName)
+            }
+
+            HomeStatusFilter.FROZEN -> tagScoped.filter {
+                it.applicationInfo != null && AppManager.isAppFrozen(it.packageName)
+            }
+
+            HomeStatusFilter.WHITELISTED -> tagScoped.filter { it.whitelisted }
+        }.sortedWith(NameComparator)
+
+        val finalList = if (isSearching) tagScoped.sortedWith(NameComparator) else filtered
+
+        binding.modeIdleBanner.isVisible = isIdle && tagScoped.isNotEmpty()
+        binding.emptyContainer.isVisible = finalList.isEmpty()
+        if (finalList.isEmpty()) {
+            val isFilteredEmpty = !isSearching && tagScoped.isNotEmpty() && statusFilter != HomeStatusFilter.ALL
+            binding.empty.setText(
+                when {
+                    isSearching -> R.string.msg_search_no_result
+                    isFilteredEmpty -> R.string.msg_filter_no_result
+                    else -> R.string.nothing_here
+                }
+            )
+            val showOnboarding = !isSearching && !isFilteredEmpty
+            binding.emptyGuide.isVisible = showOnboarding
+            binding.emptyActions.isVisible = showOnboarding
+            binding.btnGoSettings.isVisible = showOnboarding && isIdle
+        }
+        pagerAdapter.submitList(finalList)
         app.setAutoFreezeService()
+        FreezeWidgetProvider.requestUpdateAll(app)
     }
 
     private fun updateBarTitle() {
@@ -197,53 +266,51 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         }
         val pkg = info.packageName
         val frozen = AppManager.isAppFrozen(pkg)
-        val action = getString(if (frozen) R.string.action_unfreeze else R.string.action_freeze)
-        MaterialAlertDialogBuilder(activity).setTitle(info.name).setItems(
-            resources.getStringArray(R.array.home_action_entries).filter {
-                (it != getString(R.string.action_freeze) || !frozen) && (it != getString(R.string.action_unfreeze) || frozen) && (it != getString(
-                    R.string.action_pin
-                ) || !info.pinned) && (it != getString(R.string.action_unpin) || info.pinned) && (it != getString(
-                    R.string.action_whitelist
-                ) || !info.whitelisted) && (it != getString(R.string.action_remove_whitelist) || info.whitelisted) && (it != getString(
-                    R.string.action_unfreeze_remove_home
-                ) || frozen)
-            }.toTypedArray()
-        ) { _, which ->
-            when (which) {
-                0 -> launchApp(pkg)
-                1 -> setListFrozen(!frozen, listOf(info))
-                2 -> {
-                    val values = resources.getIntArray(R.array.deferred_task_values)
-                    val entries = arrayOfNulls<String>(values.size)
-                    values.forEachIndexed { i, it ->
-                        entries[i] = resources.getQuantityString(R.plurals.deferred_task_entry, it, it)
-                    }
-                    MaterialAlertDialogBuilder(activity).setTitle(R.string.action_deferred_task)
-                        .setItems(entries) { _, i ->
-                            HWork.setDeferredFrozen(pkg, !frozen, values[i].toLong())
-                            Snackbar.make(
-                                activity.fab, resources.getQuantityString(
-                                    R.plurals.msg_deferred_task, values[i], values[i], action, info.name
-                                ), Snackbar.LENGTH_INDEFINITE
-                            ).setAction(R.string.action_undo) { HWork.cancelWork(pkg) }.show()
-                        }.setNegativeButton(android.R.string.cancel, null).show()
+        val actionText = getString(if (frozen) R.string.action_unfreeze else R.string.action_freeze)
+
+        val actions = buildList<Pair<Int, () -> Unit>> {
+            add(R.string.action_launch to { launchApp(pkg) })
+            if (!frozen) {
+                add(R.string.action_freeze to { setListFrozen(true, listOf(info)) })
+            } else {
+                add(R.string.action_unfreeze to { setListFrozen(false, listOf(info)) })
+                add(R.string.action_temp_unfreeze to { showTempUnfreezeDialog(info) })
+            }
+            add(R.string.action_deferred_task to {
+                val values = resources.getIntArray(R.array.deferred_task_values)
+                val entries = arrayOfNulls<String>(values.size)
+                values.forEachIndexed { i, it ->
+                    entries[i] = resources.getQuantityString(R.plurals.deferred_task_entry, it, it)
                 }
-
-                3 -> {
-                    info.pinned = !info.pinned
-                    HailData.saveApps()
-                    updateCurrentList()
-                }
-
-                4 -> {
-                    info.whitelisted = !info.whitelisted
-                    HailData.saveApps()
-                    updateCurrentList()
-                }
-
-                5 -> tagDialog(info)
-
-                6 -> tabs?.takeIf { it.tabCount > 1 }?.let {
+                MaterialAlertDialogBuilder(activity).setTitle(R.string.action_deferred_task)
+                    .setItems(entries) { _, i ->
+                        HWork.setDeferredFrozen(pkg, !frozen, values[i].toLong())
+                        Snackbar.make(
+                            activity.fab, resources.getQuantityString(
+                                R.plurals.msg_deferred_task, values[i], values[i], actionText, info.name
+                            ), Snackbar.LENGTH_INDEFINITE
+                        ).setAction(R.string.action_undo) { HWork.cancelWork(pkg) }.show()
+                    }.setNegativeButton(android.R.string.cancel, null).show()
+            })
+            add((if (info.pinned) R.string.action_unpin else R.string.action_pin) to {
+                info.pinned = !info.pinned
+                HailData.saveApps()
+                updateCurrentList()
+            })
+            add((if (info.whitelisted) R.string.action_remove_whitelist else R.string.action_whitelist) to {
+                info.whitelisted = !info.whitelisted
+                HailData.saveApps()
+                OperationLogStore.record(
+                    action = if (info.whitelisted) OperationLogStore.ACTION_WHITELIST_ADD else OperationLogStore.ACTION_WHITELIST_REMOVE,
+                    source = OperationLogStore.SOURCE_MANUAL,
+                    summary = info.name.toString(),
+                    success = true
+                )
+                updateCurrentList()
+            })
+            add(R.string.action_tag_set to { tagDialog(info) })
+            add(R.string.action_add_pin_shortcut to {
+                tabs?.takeIf { it.tabCount > 1 }?.let {
                     MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.action_unfreeze_tag)
                         .setItems(HailData.tags.map { t -> HailData.getDisplayTagName(t, requireContext()) }.toTypedArray()) { _, index ->
                             HShortcuts.addPinShortcut(
@@ -260,20 +327,90 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 } ?: HShortcuts.addPinShortcut(
                     info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)
                 )
-
-                7 -> exportToClipboard(listOf(info))
-                8 -> removeCheckedApp(pkg)
-                9 -> {
+            })
+            add(R.string.action_export_clipboard to { exportToClipboard(listOf(info)) })
+            add(R.string.action_remove_home to { removeCheckedApp(pkg) })
+            if (frozen) {
+                add(R.string.action_unfreeze_remove_home to {
                     setListFrozen(false, listOf(info), false)
                     if (!AppManager.isAppFrozen(pkg)) removeCheckedApp(pkg)
-                }
+                })
             }
-        }.setNeutralButton(R.string.action_details) { _, _ ->
-            HUI.startActivity(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS, HPackages.packageUri(pkg)
-            )
-        }.setNegativeButton(android.R.string.cancel, null).show()
+        }
+
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(info.name)
+            .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, which ->
+                actions[which].second()
+            }
+            .setNeutralButton(R.string.action_details) { _, _ ->
+                HUI.startActivity(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS, HPackages.packageUri(pkg)
+                )
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
         return true
+    }
+
+    private fun showTempUnfreezeDialog(info: AppInfo) {
+        val values = intArrayOf(10, 15, 30, 60, 120)
+        val entries = values.map { resources.getQuantityString(R.plurals.deferred_task_entry, it, it) }.toTypedArray()
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.title_temp_unfreeze)
+            .setItems(entries) { _, i ->
+                val minutes = values[i]
+                val pkg = info.packageName
+                val unfroze = !AppManager.isAppFrozen(pkg) || AppManager.setAppFrozen(pkg, false)
+                if (!unfroze) {
+                    OperationLogStore.record(
+                        action = OperationLogStore.ACTION_TEMP_UNFREEZE,
+                        source = OperationLogStore.SOURCE_MANUAL,
+                        summary = info.name.toString(),
+                        success = false
+                    )
+                    HUI.showToast(R.string.permission_denied, true)
+                    return@setItems
+                }
+                HWork.setDeferredFrozen(pkg, true, minutes.toLong())
+                OperationLogStore.record(
+                    action = OperationLogStore.ACTION_TEMP_UNFREEZE,
+                    source = OperationLogStore.SOURCE_MANUAL,
+                    summary = "${info.name} (${minutes}m)",
+                    success = true
+                )
+                updateCurrentList()
+                Snackbar.make(
+                    activity.fab,
+                    getString(R.string.msg_temp_unfreeze, minutes, info.name),
+                    Snackbar.LENGTH_LONG
+                ).setAction(R.string.action_undo) { HWork.cancelWork(pkg) }.show()
+                launchApp(pkg)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun cleanUninstalledApps() {
+        val uninstalled = HailData.checkedList.filter { it.applicationInfo == null }
+        if (uninstalled.isEmpty()) {
+            HUI.showToast(R.string.msg_clean_uninstalled_empty)
+            return
+        }
+        val preview = uninstalled.take(10).joinToString("\n") { "• ${it.packageName}" } +
+            if (uninstalled.size > 10) "\n…" else ""
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.title_clean_uninstalled)
+            .setMessage(getString(R.string.msg_clean_uninstalled_confirm, uninstalled.size, preview))
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val count = uninstalled.size
+                uninstalled.forEach { HailData.removeCheckedApp(it.packageName, false) }
+                HailData.saveApps()
+                updateCurrentList()
+                HUI.showToast(getString(R.string.msg_clean_uninstalled_done, count))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun tagDialog(info: AppInfo) {
@@ -431,6 +568,14 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     private fun launchApp(packageName: String) {
         if (AppManager.isAppFrozen(packageName) && AppManager.setAppFrozen(packageName, false)) {
+            val label = HPackages.getApplicationInfoOrNull(packageName)?.loadLabel(app.packageManager)?.toString()
+                ?: packageName
+            OperationLogStore.record(
+                action = OperationLogStore.ACTION_UNFREEZE,
+                source = OperationLogStore.SOURCE_MANUAL,
+                summary = label,
+                success = true
+            )
             updateCurrentList()
         }
         if (HailData.workingMode == HailData.MODE_ISLAND_HIDE) {
@@ -479,9 +624,27 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             isFrozen = { AppManager.isAppFrozen(it) }
         )
         when (val result = AppManager.setListFrozen(frozen, *filtered.toTypedArray())) {
-            null -> HUI.showToast(R.string.permission_denied, true)
+            null -> {
+                OperationLogStore.record(
+                    action = if (frozen) OperationLogStore.ACTION_FREEZE else OperationLogStore.ACTION_UNFREEZE,
+                    source = OperationLogStore.SOURCE_MANUAL,
+                    summary = "${filtered.size}",
+                    success = false
+                )
+                HUI.showToast(R.string.permission_denied, true)
+            }
+
             else -> {
+                if (filtered.isNotEmpty()) {
+                    OperationLogStore.record(
+                        action = if (frozen) OperationLogStore.ACTION_FREEZE else OperationLogStore.ACTION_UNFREEZE,
+                        source = OperationLogStore.SOURCE_MANUAL,
+                        summary = result,
+                        success = true
+                    )
+                }
                 if (updateList) updateCurrentList()
+                else FreezeWidgetProvider.requestUpdateAll(app)
                 HUI.showToast(
                     if (frozen) R.string.msg_freeze else R.string.msg_unfreeze, result
                 )
@@ -635,6 +798,8 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
             R.id.action_export_current -> exportToClipboard(pagerAdapter.currentList)
             R.id.action_export_all -> exportToClipboard(HailData.checkedList)
+            R.id.action_clean_uninstalled -> cleanUninstalledApps()
+            R.id.action_operation_log -> OperationLogDialog.show(requireActivity())
         }
         return false
     }

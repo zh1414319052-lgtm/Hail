@@ -7,8 +7,10 @@ import com.aistra.hail.HailApp.Companion.app
 import com.aistra.hail.app.AppInfo
 import com.aistra.hail.app.AppManager
 import com.aistra.hail.app.HailData
+import com.aistra.hail.app.OperationLogStore
 import com.aistra.hail.services.AutoFreezeService
 import com.aistra.hail.utils.HSystem
+import com.aistra.hail.widget.FreezeWidgetProvider
 
 class AutoFreezeWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
@@ -24,9 +26,24 @@ class AutoFreezeWorker(context: Context, params: WorkerParameters) : Worker(cont
         val checkedList = HailData.checkedList.filter { !isSkipApp(applicationContext, it, activeNotifications) }
         val result = AppManager.setListFrozen(true, *checkedList.toTypedArray())
         return if (result == null) {
+            OperationLogStore.record(
+                action = OperationLogStore.ACTION_FREEZE,
+                source = OperationLogStore.SOURCE_AUTO_LOCK,
+                summary = "${checkedList.size}",
+                success = false
+            )
             Result.failure()
         } else {
+            if (checkedList.isNotEmpty()) {
+                OperationLogStore.record(
+                    action = OperationLogStore.ACTION_FREEZE,
+                    source = OperationLogStore.SOURCE_AUTO_LOCK,
+                    summary = result,
+                    success = true
+                )
+            }
             app.setAutoFreezeService()
+            FreezeWidgetProvider.requestUpdateAll(app)
             Result.success()
         }
     }

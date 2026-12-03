@@ -18,6 +18,7 @@ import com.aistra.hail.utils.AppLocaleHelper
 import com.aistra.hail.utils.HDhizuku
 import com.aistra.hail.utils.HLog
 import com.aistra.hail.utils.HTarget
+import com.aistra.hail.widget.FreezeWidgetProvider
 
 class HailApp : Application() {
     override fun attachBaseContext(base: Context) {
@@ -36,6 +37,7 @@ class HailApp : Application() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         AppLocaleHelper.applyToContextResources(this)
+        FreezeWidgetProvider.requestUpdateAll(this)
     }
 
     fun localizedContext(): Context = AppLocaleHelper.wrapContext(this)

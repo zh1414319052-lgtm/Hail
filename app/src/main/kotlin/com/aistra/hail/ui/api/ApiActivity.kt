@@ -32,9 +32,11 @@ import com.aistra.hail.app.AppInfo
 import com.aistra.hail.app.AppManager
 import com.aistra.hail.app.HailApi
 import com.aistra.hail.app.HailData
+import com.aistra.hail.app.OperationLogStore
 import com.aistra.hail.app.WorkingModePolicy
 import com.aistra.hail.ui.theme.AppTheme
 import com.aistra.hail.utils.*
+import com.aistra.hail.widget.FreezeWidgetProvider
 import com.aistra.hail.work.HWork.setAutoFreeze
 
 class ApiActivity : ComponentActivity() {
@@ -74,6 +76,8 @@ class ApiActivity : ComponentActivity() {
             HailApi.ACTION_FREEZE_AUTO -> setAutoFreeze(false)
             HailApi.ACTION_LOCK -> lockScreen(false)
             HailApi.ACTION_LOCK_FREEZE -> lockScreen(true)
+            HailApi.ACTION_WHITELIST_ADD -> setWhitelisted(requirePackage, true)
+            HailApi.ACTION_WHITELIST_REMOVE -> setWhitelisted(requirePackage, false)
             else -> throw IllegalArgumentException(getString(R.string.error_unknown_action, action.toString()))
         }
         return true
@@ -111,6 +115,8 @@ class ApiActivity : ComponentActivity() {
                 "freeze_auto" -> HailApi.ACTION_FREEZE_AUTO
                 "lock" -> HailApi.ACTION_LOCK
                 "lock_freeze" -> HailApi.ACTION_LOCK_FREEZE
+                "whitelist_add" -> HailApi.ACTION_WHITELIST_ADD
+                "whitelist_remove" -> HailApi.ACTION_WHITELIST_REMOVE
                 else -> throw IllegalArgumentException(getString(R.string.error_unknown_host, uri.host.toString()))
             }
         )
@@ -221,15 +227,51 @@ class ApiActivity : ComponentActivity() {
         frozen && !HailData.isChecked(pkg) -> throw SecurityException(getString(R.string.error_package_not_checked))
         AppManager.isAppFrozen(pkg) != frozen && !AppManager.setAppFrozen(
             pkg, frozen
-        ) -> throw IllegalStateException(getString(R.string.permission_denied))
+        ) -> {
+            OperationLogStore.record(
+                action = if (frozen) OperationLogStore.ACTION_FREEZE else OperationLogStore.ACTION_UNFREEZE,
+                source = OperationLogStore.SOURCE_API,
+                summary = HPackages.getApplicationInfoOrNull(pkg)?.loadLabel(packageManager)?.toString() ?: pkg,
+                success = false
+            )
+            throw IllegalStateException(getString(R.string.permission_denied))
+        }
 
         else -> {
+            val label = HPackages.getApplicationInfoOrNull(pkg)?.loadLabel(packageManager)?.toString() ?: pkg
+            OperationLogStore.record(
+                action = if (frozen) OperationLogStore.ACTION_FREEZE else OperationLogStore.ACTION_UNFREEZE,
+                source = OperationLogStore.SOURCE_API,
+                summary = label,
+                success = true
+            )
             HUI.showToast(
                 if (frozen) R.string.msg_freeze else R.string.msg_unfreeze,
-                HPackages.getApplicationInfoOrNull(pkg)?.loadLabel(packageManager) ?: pkg
+                label
             )
             app.setAutoFreezeService()
+            FreezeWidgetProvider.requestUpdateAll(app)
         }
+    }
+
+    private fun setWhitelisted(pkg: String, whitelisted: Boolean) {
+        val info = HailData.checkedList.find { it.packageName == pkg }
+            ?: throw SecurityException(getString(R.string.error_package_not_checked))
+        info.whitelisted = whitelisted
+        HailData.saveApps()
+        val label = HPackages.getApplicationInfoOrNull(pkg)?.loadLabel(packageManager)?.toString() ?: pkg
+        OperationLogStore.record(
+            action = if (whitelisted) OperationLogStore.ACTION_WHITELIST_ADD else OperationLogStore.ACTION_WHITELIST_REMOVE,
+            source = OperationLogStore.SOURCE_API,
+            summary = label,
+            success = true
+        )
+        HUI.showToast(
+            if (whitelisted) R.string.msg_whitelist_added else R.string.msg_whitelist_removed,
+            label
+        )
+        app.setAutoFreezeService()
+        FreezeWidgetProvider.requestUpdateAll(app)
     }
 
     private fun setListFrozen(
@@ -244,12 +286,27 @@ class ApiActivity : ComponentActivity() {
             isFrozen = { AppManager.isAppFrozen(it) }
         )
         when (val result = AppManager.setListFrozen(frozen, *filtered.toTypedArray())) {
-            null -> throw IllegalStateException(getString(R.string.permission_denied))
+            null -> {
+                OperationLogStore.record(
+                    action = if (frozen) OperationLogStore.ACTION_FREEZE else OperationLogStore.ACTION_UNFREEZE,
+                    source = OperationLogStore.SOURCE_API,
+                    summary = "${filtered.size}",
+                    success = false
+                )
+                throw IllegalStateException(getString(R.string.permission_denied))
+            }
             else -> {
+                OperationLogStore.record(
+                    action = if (frozen) OperationLogStore.ACTION_FREEZE else OperationLogStore.ACTION_UNFREEZE,
+                    source = OperationLogStore.SOURCE_API,
+                    summary = result,
+                    success = true
+                )
                 HUI.showToast(
                     if (frozen) R.string.msg_freeze else R.string.msg_unfreeze, result
                 )
                 app.setAutoFreezeService()
+                FreezeWidgetProvider.requestUpdateAll(app)
             }
         }
     }

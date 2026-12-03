@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.appcompat.widget.SearchView
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
+import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -18,6 +19,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.aistra.hail.HailApp.Companion.app
 import com.aistra.hail.R
 import com.aistra.hail.app.AppManager
+import com.aistra.hail.app.CriticalPackageGuard
+import com.aistra.hail.app.CriticalPackageKind
 import com.aistra.hail.app.HailData
 import com.aistra.hail.databinding.FragmentAppsBinding
 import com.aistra.hail.extensions.*
@@ -27,6 +30,7 @@ import com.aistra.hail.utils.HPackages
 import com.aistra.hail.utils.HPolicy
 import com.aistra.hail.utils.HUI
 import com.aistra.hail.views.HRecyclerView
+import com.aistra.hail.widget.FreezeWidgetProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -42,6 +46,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
     private val binding get() = _binding!!
     private lateinit var appsAdapter: AppsAdapter
     private var currentSearchView: SearchView? = null
+    private var selectedTargetTagId: Int = 0
 
     // Prevent the same data from being filtered twice in `onCreateView`
     private var lastAppsHash: Int = 0
@@ -92,6 +97,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
             onItemClickListener = this@AppsFragment
             onItemCheckedChangeListener = this@AppsFragment
         }
+        binding.chipTargetTag.setOnClickListener { showTargetTagPicker() }
         binding.refresh.apply {
             setOnRefreshListener { updateAppList() }
             applyDefaultInsetter { marginRelative(isRtl, start = !isLandscape, end = true) }
@@ -134,6 +140,35 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
         }
 
         return binding.root
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateTargetTagBar()
+    }
+
+    private fun updateTargetTagBar() {
+        val tags = HailData.tags
+        val current = tags.find { it.second == selectedTargetTagId } ?: tags.first().also {
+            selectedTargetTagId = it.second
+        }
+        binding.targetTagBar.isVisible = tags.size > 1
+        binding.chipTargetTag.text = HailData.getDisplayTagName(current, requireContext())
+    }
+
+    private fun showTargetTagPicker() {
+        val tags = HailData.tags
+        val labels = tags.map { HailData.getDisplayTagName(it, requireContext()) }.toTypedArray()
+        val checkedIndex = tags.indexOfFirst { it.second == selectedTargetTagId }.coerceAtLeast(0)
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.action_tag_set)
+            .setSingleChoiceItems(labels, checkedIndex) { dialog, which ->
+                selectedTargetTagId = tags[which].second
+                updateTargetTagBar()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     override fun onItemClick(buttonView: CompoundButton) {
@@ -208,12 +243,54 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
             }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
+    private fun criticalKindLabel(kind: CriticalPackageKind): String = getString(
+        when (kind) {
+            CriticalPackageKind.SELF -> R.string.critical_kind_self
+            CriticalPackageKind.LAUNCHER -> R.string.critical_kind_launcher
+            CriticalPackageKind.IME -> R.string.critical_kind_ime
+            CriticalPackageKind.INSTALLER -> R.string.critical_kind_installer
+            else -> R.string.critical_kind_core
+        }
+    )
+
     override fun onItemCheckedChange(
         buttonView: CompoundButton, isChecked: Boolean, packageName: String
     ) {
-        if (isChecked) HailData.addCheckedApp(packageName)
-        else HailData.removeCheckedApp(packageName)
+        if (isChecked) {
+            val criticalKind = CriticalPackageGuard.classifyOnDevice(requireContext(), packageName)
+            if (criticalKind != CriticalPackageKind.NONE && !HailData.isChecked(packageName)) {
+                buttonView.isChecked = false
+                val appLabel = HPackages.getApplicationInfoOrNull(packageName)
+                    ?.loadLabel(requireContext().packageManager)?.toString() ?: packageName
+                MaterialAlertDialogBuilder(activity)
+                    .setTitle(R.string.title_critical_app_warning)
+                    .setMessage(
+                        getString(
+                            R.string.msg_critical_app_warning,
+                            appLabel,
+                            packageName,
+                            criticalKindLabel(criticalKind)
+                        )
+                    )
+                    .setPositiveButton(R.string.action_add_anyway) { _, _ ->
+                        HailData.addCheckedApp(packageName, selectedTargetTagId)
+                        buttonView.isChecked = HailData.isChecked(packageName)
+                        FreezeWidgetProvider.requestUpdateAll(app)
+                        if (HailData.filterUncheckedOnly) updateDisplayAppList()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+                return
+            }
+            if (!HailData.isChecked(packageName)) {
+                HailData.addCheckedApp(packageName, selectedTargetTagId)
+            }
+        } else {
+            HailData.removeCheckedApp(packageName)
+        }
         buttonView.isChecked = HailData.isChecked(packageName)
+        FreezeWidgetProvider.requestUpdateAll(app)
+        if (HailData.filterUncheckedOnly) updateDisplayAppList()
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
@@ -252,6 +329,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
         ).isChecked = true
         menu.findItem(R.id.filter_frozen_apps).isChecked = HailData.filterFrozenApps
         menu.findItem(R.id.filter_unfrozen_apps).isChecked = HailData.filterUnfrozenApps
+        menu.findItem(R.id.filter_unchecked_only).isChecked = HailData.filterUncheckedOnly
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
@@ -267,6 +345,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
 
             R.id.filter_frozen_apps -> changeAppsFilter(HailData.FILTER_FROZEN_APPS, item)
             R.id.filter_unfrozen_apps -> changeAppsFilter(HailData.FILTER_UNFROZEN_APPS, item)
+            R.id.filter_unchecked_only -> changeAppsFilter(HailData.FILTER_UNCHECKED_ONLY, item)
         }
         return false
     }

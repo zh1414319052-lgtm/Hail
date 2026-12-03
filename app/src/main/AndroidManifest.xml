@@ -73,6 +73,8 @@
                 <action android:name="${applicationId}.action.FREEZE_AUTO"/>
                 <action android:name="${applicationId}.action.LOCK"/>
                 <action android:name="${applicationId}.action.LOCK_FREEZE"/>
+                <action android:name="${applicationId}.action.WHITELIST_ADD"/>
+                <action android:name="${applicationId}.action.WHITELIST_REMOVE"/>
 
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
@@ -112,6 +114,18 @@
             <intent-filter>
                 <action android:name="android.intent.action.PACKAGE_UNSUSPENDED_MANUALLY"/>
             </intent-filter>
+        </receiver>
+        <receiver
+                android:name=".widget.FreezeWidgetProvider"
+                android:exported="true"
+                android:label="@string/widget_freeze_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+                <action android:name="${applicationId}.widget.ACTION_FREEZE_NON_WHITELISTED"/>
+            </intent-filter>
+            <meta-data
+                    android:name="android.appwidget.provider"
+                    android:resource="@xml/widget_freeze_info"/>
         </receiver>
 
         <service
