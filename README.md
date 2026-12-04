@@ -1,18 +1,51 @@
 English | [简体中文](README.zh_CN.md) | [日本語](README.ja.md)
 
-# Hail 雹
+# Hail (雹) — Haoke Community Edition
 
-[![Android CI status](https://github.com/aistra0528/Hail/workflows/Android%20CI/badge.svg)](https://github.com/aistra0528/Hail/actions)
-[![Translation status](https://hosted.weblate.org/widgets/hail/-/svg-badge.svg)](https://hosted.weblate.org/engage/hail/)
-[![Downloads](https://img.shields.io/github/downloads/aistra0528/Hail/total.svg)](https://github.com/aistra0528/Hail/releases)
-[![License](https://img.shields.io/github/license/aistra0528/Hail)](LICENSE)
+[![License](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-Hail is a free-as-in-freedom software to freeze Android
-apps. [GitHub Releases](https://github.com/aistra0528/Hail/releases)
+> **Haoke Community Edition (`v1.11.0-haoke.3`, `versionCode 38`)** — Based on upstream [`aistra0528/Hail`](https://github.com/aistra0528/Hail) `v1.11.0` (`8bd6f4d`), licensed under `GPL-3.0-or-later`.
+>
+> **Official Download & Software Page (Haoke Tools):** [https://www.haoke.org/software/21a5908a4dc35e38](https://www.haoke.org/software/21a5908a4dc35e38)
 
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/packages/com.aistra.hail/)
+## Haoke Edition Highlights (`v1.11.0-haoke.3`)
 
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="32%" /> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="32%" /> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="32%" />
+- **Style C "Warm Tactile Clay" 2.5D UI Redesign**: Full native redesign across Home, Apps, Settings, About, Environment Diagnostics dialog, update dialog, and home screen widgets, with both Light (Warm Paper Clay) and Dark (Warm Charcoal Clay) themes, curved tactile bottom dock, centered spherical freeze button, adaptive hexagonal icon, and bundled commercial-free `Noto Sans SC` (SIL OFL 1.1).
+- **Strict Primary-Language Localization**: Maps `zh*` primary system language to Simplified Chinese (`雹`) and all other primary languages to English (`Hail`), with full 275-key parity across resource qualifiers.
+- **Safety & Reliability Improvements**:
+  - 6-item **Environment & Permission Diagnostics** dialog (`Root`, `Shizuku`, `Dhizuku`, `Device Owner`, `Usage Access`, `Notification Access`) with one-tap mode recommendation and copyable report.
+  - **Mode-switch freeze-lock protection** (warns to unfreeze existing frozen apps before switching across Disable / Hide / Suspend families) and **critical system app warning** before adding launchers/IMEs/core packages.
+  - Optional **Force-stop before suspend** (Root - Suspend mode), biometric re-authentication after returning from background, instant dark theme switching without wallpaper dynamic-color override, and tightened widget broadcast manifest exposure.
+- **Everyday Usability Additions**:
+  - Home status summary + 4-state filter chips (`All / Unfrozen / Frozen / Whitelisted`), **Temporary Unfreeze & Launch** with timed auto re-freeze (`10 / 15 / 30 / 60 / 120 min`), SAF pure-local JSON config backup/restore, recent 50-item operation log, uninstalled residual cleanup, multi-tag batch assignment bar in Apps, external whitelist API, and `2×1` / `1×1` adaptive one-tap freeze desktop widgets.
+- **Signed Version Update Notifications**: Opt-in read-only Ed25519-signed version check (`GET https://www.haoke.org/api/client-updates/v1/com.aistra.hail/stable`) on foreground home screen or manually from About; zero telemetry, zero ads, zero background polling, zero legacy remote popups.
+
+## Release Artifact, Signing & Verification
+
+- **Current Version**: `1.11.0-haoke.3` (`versionCode 38`), Package ID: `com.aistra.hail`
+- **Requirements & ABIs**: Android 6.0+ (`minSdk 23`, `targetSdk 36`); universal APK (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`)
+- **Download Page**: [https://www.haoke.org/software/21a5908a4dc35e38](https://www.haoke.org/software/21a5908a4dc35e38) *(Installer binaries are distributed via the Haoke software page rather than attached to GitHub Releases.)*
+- **APK Size**: `16,577,181` bytes (`15.81 MB`)
+- **APK SHA-256**: `41A5A8802F23A0E5703273E7498D1D4530F35FE4FE8A6E29EC625EF1DAFDCA3D`
+- **Release Signing Certificate SHA-256** (independent Haoke release key, V1+V2 verified): `49b62d8bf9e37940c2035dddfec4c532931d82dc84a137a493e4c5b8f76b2202`
+- **Upgrade / Coexistence Note**: Keeps package ID `com.aistra.hail` for full Tasker / MacroDroid / shortcut / `dpm` compatibility. Because the signing certificate differs from upstream official builds, back up your configuration and uninstall the upstream build before installing this edition.
+- **Verification Scope**:
+  - `AUTO TESTED`: `:app:testDebugUnitTest` (26/26 passed, 8 test classes covering core logic, locale, backup, log, critical-app guard, and signed-update verifier/state machine) & `:app:lintVitalRelease` passed.
+  - `EMULATOR TESTED`: MuMu Android 15 (`x86_64/arm64`) release APK cold start, app selection, light/dark themes, diagnostics dialog, manual update check, About link, and widget registration verified.
+  - `NOT TESTED`: Physical Android device installation and Shizuku/Dhizuku/Device Owner runtime freeze verification on physical hardware were not executed in this build environment.
+
+## Building from Source
+
+1. Install JDK 17+ and Android SDK (compileSdk/targetSdk 36).
+2. Copy `signing.properties.sample` to `signing.properties` (kept out of Git) or build unsigned debug/release variants.
+3. Run `./gradlew :app:testDebugUnitTest :app:assembleRelease`.
+4. Additional third-party licenses: `net.i2p.crypto:eddsa:0.3.0` (`CC0-1.0`), `Noto Sans SC` (`SIL OFL 1.1`, included at `app/src/main/assets/licenses/NotoSansSC-OFL.txt`).
+
+---
+
+## Upstream Overview (Hail)
+
+Hail is a free-as-in-freedom software to freeze Android apps. Upstream repository: [`aistra0528/Hail`](https://github.com/aistra0528/Hail).
 
 ## Freeze
 

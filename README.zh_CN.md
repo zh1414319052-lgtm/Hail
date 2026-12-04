@@ -1,17 +1,51 @@
 [English](README.md) | 简体中文 | [日本語](README.ja.md)
 
-# 雹 Hail
+# 雹（Hail）浩科社区优化版
 
-[![Android CI status](https://github.com/aistra0528/Hail/workflows/Android%20CI/badge.svg)](https://github.com/aistra0528/Hail/actions)
-[![翻译状态](https://hosted.weblate.org/widgets/hail/-/svg-badge.svg)](https://hosted.weblate.org/engage/hail/)
-[![Downloads](https://img.shields.io/github/downloads/aistra0528/Hail/total.svg)](https://github.com/aistra0528/Hail/releases)
-[![License](https://img.shields.io/github/license/aistra0528/Hail)](LICENSE)
+[![License](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-雹是一款用于冻结 Android 应用的自由软件。[GitHub Releases](https://github.com/aistra0528/Hail/releases)
+> **浩科社区优化版（`v1.11.0-haoke.3`，`versionCode 38`）** —— 基于上游开源项目 [`aistra0528/Hail`](https://github.com/aistra0528/Hail) `v1.11.0`（`8bd6f4d`）二次优化，遵循 `GPL-3.0-or-later` 开源许可证。
+>
+> **正式版下载与软件详情页（浩科工具站）：** [https://www.haoke.org/software/21a5908a4dc35e38](https://www.haoke.org/software/21a5908a4dc35e38)
 
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/packages/com.aistra.hail/)
+## 本版优化与新增功能（`v1.11.0-haoke.3`）
 
-<img src="fastlane/metadata/android/zh-CN/images/phoneScreenshots/1.png" width="32%" /> <img src="fastlane/metadata/android/zh-CN/images/phoneScreenshots/2.png" width="32%" /> <img src="fastlane/metadata/android/zh-CN/images/phoneScreenshots/3.png" width="32%" />
+- **风格 C「暖纸陶土 · 温润拟物微质感」全套 2.5D 原生重塑**：覆盖首页、应用页、设置页、关于页、环境诊断弹窗、更新提示弹窗与桌面小组件，配套浅色暖纸陶土与暖炭深色双主题、弧形摇篮底栏与居中球面冷青雪花主冻结键、防裁剪自适应六角图标，并内置可商用 `Noto Sans SC` 可变字体（SIL OFL 1.1）。
+- **严格系统首选语言中英文适配**：系统首选语言为中文（`zh*`）显示简体中文“雹”，其他语言统一回退英文“Hail”，受控资源目录 275 键 100% 对齐。
+- **安全与稳定性修复**：
+  - 新增 **6 项环境与权限一键诊断**（检测 Root、Shizuku、Dhizuku、设备所有者、使用情况访问权限、通知使用权，自动推荐可用模式并支持一键复制报告）。
+  - 新增 **模式切换防冻死保护**（跨停用/隐藏/暂停大类切换前检测已冻结应用并提示先解冻）与 **关键系统应用防变砖风险提示**（勾选桌面、输入法等关键组件前先弹窗确认）。
+  - 修复 Android 12+ 深色主题不即时生效与动态色覆写、生物识别切后台强制重验、暂停模式可选“暂停前先强行停止”，并收紧桌面小组件广播暴露面。
+- **日常实用功能增强**：
+  - 首页新增顶部状态摘要与 4 态单选筛选（全部 / 未冻结 / 已冻结 / 白名单），支持 **临时解冻并启动**（`10 / 15 / 30 / 60 / 120 分钟` 后自动回冻）、SAF 纯本地 JSON 配置备份还原、最近 50 条操作记录、已卸载残留应用批量清理、应用页多标签勾选归入条、外部白名单 API，以及 `2×1` / `1×1` 自适应一键冻结桌面小组件。
+- **浩科签名版本更新通知**：支持前台首页静默只读检查与关于页手动检查（`GET https://www.haoke.org/api/client-updates/v1/com.aistra.hail/stable`，固定 Ed25519 公钥验签与防回滚校验），零广告、零遥测、无后台轮询。
+
+## 正式安装包、签名与验证信息
+
+- **当前正式版本**：`1.11.0-haoke.3`（`versionCode 38`），包名：`com.aistra.hail`
+- **系统与架构要求**：Android 6.0 及以上（`minSdk 23`，`targetSdk 36`）；全架构通用 APK（`arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64`）
+- **下载入口**：[https://www.haoke.org/software/21a5908a4dc35e38](https://www.haoke.org/software/21a5908a4dc35e38) *（正式安装包统一由浩科工具站软件详情页分发，GitHub Release 仅发布对应源码与校验说明。）*
+- **APK 大小**：`16,577,181` 字节（约 `15.81 MB`）
+- **APK SHA-256**：`41A5A8802F23A0E5703273E7498D1D4530F35FE4FE8A6E29EC625EF1DAFDCA3D`
+- **独立正式签名证书 SHA-256**（V1 + V2 校验通过）：`49b62d8bf9e37940c2035dddfec4c532931d82dc84a137a493e4c5b8f76b2202`
+- **安装与共存说明**：保留原包名 `com.aistra.hail` 以兼容既有 Tasker / MacroDroid / 快捷方式与 ADB `dpm` 生态；由于采用浩科独立正式签名，若设备已安装上游官方原版，需先备份配置并卸载原版后再安装本版。
+- **验证范围与边界**：
+  - `AUTO TESTED`：`:app:testDebugUnitTest`（8 个测试类 26/26 全部通过，含核心功能、语言、备份、日志、防变砖与更新验签状态机）及 `:app:lintVitalRelease` 通过。
+  - `EMULATOR TESTED`：MuMu Android 15 模拟器安装正式签名 Release APK 完成冷启动、应用勾选、浅/深双主题、环境诊断、手动检查更新、关于页外链跳转与小组件注册实测。
+  - `NOT TESTED`：物理真机直接安装与真机 Shizuku / Dhizuku / 设备所有者实测冻结未在当前构建环境执行。
+
+## 从源码构建
+
+1. 准备 JDK 17+ 与 Android SDK（`compileSdk / targetSdk = 36`）。
+2. 参考 `signing.properties.sample` 在本地配置签名文件（不入库），或直接构建调试/未签名包。
+3. 运行 `./gradlew :app:testDebugUnitTest :app:assembleRelease`。
+4. 第三方组件许可：`net.i2p.crypto:eddsa:0.3.0`（`CC0-1.0`）、内置字体 `Noto Sans SC`（`SIL OFL 1.1`，许可全文位于 `app/src/main/assets/licenses/NotoSansSC-OFL.txt`）。
+
+---
+
+## 上游项目简介（雹 Hail）
+
+雹是一款用于冻结 Android 应用的自由软件，上游仓库位于 [`aistra0528/Hail`](https://github.com/aistra0528/Hail)。
 
 ## 冻结
 
